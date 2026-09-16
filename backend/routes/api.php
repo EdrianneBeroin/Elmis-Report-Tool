@@ -1,0 +1,29 @@
+<?php
+
+use App\Http\Controllers\A10ReportController;
+use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\CurrentStockStatusController;
+use App\Http\Controllers\NearExpiryReportController;
+use App\Http\Controllers\PropertyTransferReportController;
+use App\Http\Controllers\ReportFilterOptionsController;
+use App\Http\Controllers\ReportTemplateController;
+use App\Http\Controllers\StockDetailReportController;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/login', [AuthController::class, 'login']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/user', [AuthController::class, 'user']);
+    Route::get('/reports/filters/periods', [ReportFilterOptionsController::class, 'periods']);
+    Route::get('/reports/filters/warehouses', [ReportFilterOptionsController::class, 'warehouses']);
+    Route::get('/reports/filters/products', [ReportFilterOptionsController::class, 'products']);
+    Route::get('/reports/filters/organizations', [ReportFilterOptionsController::class, 'organizations']);
+    Route::get('/reports/{reportKey}/templates', [ReportTemplateController::class, 'index']);
+    Route::get('/reports/a10-monthly-inventory/data', [A10ReportController::class, 'show']);
+    Route::get('/reports/current-stock-status/data', [CurrentStockStatusController::class, 'show']);
+    Route::get('/reports/near-expiry/data', [NearExpiryReportController::class, 'show']);
+    Route::get('/reports/stock-detail/data', [StockDetailReportController::class, 'show']);
+    Route::get('/reports/property-transfer/documents', [PropertyTransferReportController::class, 'index']);
+    Route::get('/reports/property-transfer/{docId}', [PropertyTransferReportController::class, 'show']);
+});

@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+/*
+ * Cool slate neutrals with a single teal accent.
+ *
+ * The neutrals carry a slight blue cast, which is what stops a white UI looking beige,
+ * and the colour weight sits in one accent rather than being spread across the page.
+ * Report hues stay as small identifying dots and chips — never as large fills — so a
+ * table of thousands of rows reads as calm rather than busy.
+ */
+:root {
+  /* App canvas sits a step below the cards so panels lift off it without heavy borders. */
+  --surface-app: #e6eef6;
+  --surface-app-gradient: linear-gradient(160deg, #dcf0ef 0%, #e6eef6 42%, #e7e9fb 100%);
+  --text-on-app: #0f172a;
+  /* The top bar is the one place the accent runs at full strength. */
+  --surface-header: linear-gradient(100deg, #0d5d57 0%, #0f766e 38%, #3f3d9e 100%);
+  --text-on-header: #ffffff;
+  --text-on-header-muted: rgba(255, 255, 255, 0.72);
+  --border-on-header: rgba(255, 255, 255, 0.22);
+  --surface-1: #ffffff;
+  --surface-page: #f8fafc;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --border-hairline: #e2e8f0;
+  /* Alternating row wash. Kept very close to the card so it guides the eye across wide
+     tables without banding the screen. */
+  --row-stripe: #f8fafc;
+  --row-hover: #eef2f7;
+
+  /* Primary accent: fills buttons that print white labels, so it holds 5:1. */
+  --series-1: #0f766e;
+  --series-1-650: #115e59;
+
+  --status-critical: #dc2626;
+  --status-positive: #059669;
+
+  /* Report hues: -soft is a fill, the base is for text, dots and borders. */
+  --hue-violet: #4f46e5;
+  --hue-violet-soft: #cfd6fd;
+  --hue-violet-row: #e2e7fd;
+  --hue-violet-rowhover: #d0d7fb;
+  --hue-teal: #0f766e;
+  --hue-teal-soft: #b0eedd;
+  --hue-teal-row: #ccf5ea;
+  --hue-teal-rowhover: #b3efdf;
+  --hue-amber: #b45309;
+  --hue-amber-soft: #fadf9e;
+  --hue-amber-row: #fdeecb;
+  --hue-amber-rowhover: #fbe4b0;
+  --hue-rose: #be123c;
+  --hue-rose-soft: #f9c4d0;
+  --hue-rose-row: #fddfe6;
+  --hue-rose-rowhover: #fbcbd6;
+  --hue-sky: #0369a1;
+  --hue-sky-soft: #b6ddfa;
+  --hue-sky-row: #d8ecfd;
+  --hue-sky-rowhover: #c2e2fb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-app: #040a1c;
+    --surface-app-gradient: linear-gradient(160deg, #04121b 0%, #040a1c 45%, #0b0a24 100%);
+    --text-on-app: #e2e8f0;
+    --surface-header: linear-gradient(100deg, #06322f 0%, #0b4f4a 38%, #2a2870 100%);
+    --text-on-header: #f1f5f9;
+    --text-on-header-muted: rgba(241, 245, 249, 0.66);
+    --border-on-header: rgba(255, 255, 255, 0.16);
+    --surface-1: #0f172a;
+    --surface-page: #1e293b;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border-hairline: #1e293b;
+    --row-stripe: #0b1220;
+    --row-hover: #1e293b;
+
+    /* Held bright enough to carry white button labels on a dark card. */
+    --series-1: #0d9488;
+    --series-1-650: #0f766e;
+
+    --status-critical: #f87171;
+    --status-positive: #34d399;
+
+    --hue-violet: #818cf8;
+    --hue-violet-soft: rgba(129, 140, 248, 0.34);
+    --hue-violet-row: rgba(129, 140, 248, 0.18);
+    --hue-violet-rowhover: rgba(129, 140, 248, 0.28);
+    --hue-teal: #2dd4bf;
+    --hue-teal-soft: rgba(45, 212, 191, 0.34);
+    --hue-teal-row: rgba(45, 212, 191, 0.18);
+    --hue-teal-rowhover: rgba(45, 212, 191, 0.28);
+    --hue-amber: #fbbf24;
+    --hue-amber-soft: rgba(251, 191, 36, 0.34);
+    --hue-amber-row: rgba(251, 191, 36, 0.18);
+    --hue-amber-rowhover: rgba(251, 191, 36, 0.28);
+    --hue-rose: #fb7185;
+    --hue-rose-soft: rgba(251, 113, 133, 0.34);
+    --hue-rose-row: rgba(251, 113, 133, 0.18);
+    --hue-rose-rowhover: rgba(251, 113, 133, 0.28);
+    --hue-sky: #38bdf8;
+    --hue-sky-soft: rgba(56, 189, 248, 0.34);
+    --hue-sky-row: rgba(56, 189, 248, 0.18);
+    --hue-sky-rowhover: rgba(56, 189, 248, 0.28);
+  }
+}
+
+.rows-violet { --row-stripe: var(--hue-violet-row); --row-hover: var(--hue-violet-rowhover); }
+.rows-teal { --row-stripe: var(--hue-teal-row); --row-hover: var(--hue-teal-rowhover); }
+.rows-amber { --row-stripe: var(--hue-amber-row); --row-hover: var(--hue-amber-rowhover); }
+.rows-rose { --row-stripe: var(--hue-rose-row); --row-hover: var(--hue-rose-rowhover); }
+.rows-sky { --row-stripe: var(--hue-sky-row); --row-hover: var(--hue-sky-rowhover); }
+
+tbody tr.striped:nth-child(even) {
+  background-color: var(--row-stripe);
+}
+
+tbody tr.striped:hover {
+  background-color: var(--row-hover);
+}
+
+body {
+  font-family: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  /* background-color is the fallback the viewer paints if the gradient cannot render. */
+  background-color: var(--surface-app);
+  background-image: var(--surface-app-gradient);
+  background-attachment: fixed;
+  color: var(--text-primary);
+}
+
+/*
+ * Printing a long report: browsers repeat <thead> on every page only when it is a
+ * table-header-group, so the facility block we put there travels with the table. Rows are
+ * kept whole so a product never splits across a page break.
+ */
+@media print {
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  img {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  table {
+    break-inside: auto;
+  }
+
+  /* The Annex 21 form and report sheets are printed documents: keep them on white. */
+  body {
+    background-color: #ffffff;
+    background-image: none;
+  }
+
+  tbody tr.striped:nth-child(even) {
+    background-color: transparent;
+  }
+}

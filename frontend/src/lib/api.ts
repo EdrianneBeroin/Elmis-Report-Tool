@@ -1,0 +1,587 @@
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+const SHORT_TIMEOUT_MS = 15_000;
+const REPORT_TIMEOUT_MS = 300_000;
+
+export class ApiError extends Error {}
+
+export class ApiNetworkError extends ApiError {
+  constructor(message = "Cannot reach the ELMIS server.") {
+    super(message);
+  }
+}
+
+export class ApiTimeoutError extends ApiNetworkError {
+  constructor(message = "The server did not respond in time.") {
+    super(message);
+  }
+}
+
+export class ApiAuthError extends ApiError {
+  constructor(message = "Your session has expired.") {
+    super(message);
+  }
+}
+
+export class ApiServerError extends ApiError {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export class ApiValidationError extends ApiError {
+  errors: Record<string, string[]>;
+
+  constructor(message: string, errors: Record<string, string[]>) {
+    super(message);
+    this.errors = errors;
+  }
+}
+
+export function describeApiError(error: unknown): string {
+  if (error instanceof ApiTimeoutError) {
+    return "The server took too long to respond. It may be busy — please retry. For large reports, try a narrower scope.";
+  }
+  if (error instanceof ApiNetworkError) {
+    return "Cannot reach the ELMIS server. Check your connection, then retry.";
+  }
+  if (error instanceof ApiAuthError) {
+    return "Your session has expired. Please sign in again.";
+  }
+  if (error instanceof ApiServerError) {
+    return error.status === 503
+      ? "The reporting database is unavailable right now. Please retry shortly."
+      : `The server returned an error (${error.status}). Please retry.`;
+  }
+  if (error instanceof ApiValidationError) {
+    return error.message;
+  }
+  return "Something went wrong. Please retry.";
+}
+
+function readCookie(name: string): string | null {
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.split("=").slice(1).join("=")) : null;
+}
+
+async function timedFetch(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    // A fetch rejection means no response was ever produced: host down, DNS failure,
+    // CORS block, or our own abort. None of these are session-ending on their own.
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new ApiTimeoutError();
+    }
+    throw new ApiNetworkError();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function ensureCsrfCookie(timeoutMs: number): Promise<void> {
+  await timedFetch(`${API_URL}/sanctum/csrf-cookie`, { credentials: "include" }, timeoutMs);
+}
+
+async function errorMessageFrom(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = await response.json();
+    return typeof body?.message === "string" && body.message.trim() !== "" ? body.message : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+async function apiFetch(
+  path: string,
+  options: RequestInit = {},
+  timeoutMs: number = SHORT_TIMEOUT_MS
+): Promise<Response> {
+  await ensureCsrfCookie(timeoutMs);
+
+  const xsrfToken = readCookie("XSRF-TOKEN");
+
+  const response = await timedFetch(
+    `${API_URL}${path}`,
+    {
+      ...options,
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        ...(xsrfToken ? { "X-XSRF-TOKEN": xsrfToken } : {}),
+        ...options.headers,
+      },
+    },
+    timeoutMs
+  );
+
+  if (response.status === 422) {
+    const body = await response.json();
+    throw new ApiValidationError(body.message ?? "Validation failed.", body.errors ?? {});
+  }
+
+  // 419 is Laravel's expired-CSRF status; for a cookie SPA it means the same thing to
+  // the user as a 401 — the session is no longer usable.
+  if (response.status === 401 || response.status === 419) {
+    throw new ApiAuthError();
+  }
+
+  if (!response.ok) {
+    throw new ApiServerError(
+      response.status,
+      await errorMessageFrom(response, `Request failed with status ${response.status}`)
+    );
+  }
+
+  return response;
+}
+
+export type User = {
+  id: number;
+  name: string;
+  email: string;
+  org_id: number | null;
+  // The ERP's default warehouse for this user; it scopes a report run that has no
+  // template and no filters, the way eLMIS pre-fills its filter panel.
+  warehouse_id?: string | null;
+  role_id?: number;
+  role?: string;
+};
+
+export async function login(email: string, password: string): Promise<User> {
+  const response = await apiFetch("/api/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+
+  const data = await response.json();
+  return data.user as User;
+}
+
+export async function logout(): Promise<void> {
+  await apiFetch("/api/logout", { method: "POST" });
+}
+
+/**
+ * Distinguishes "not signed in" from "server unreachable". Collapsing the two is what
+ * lets a momentary outage look like a logout and throw the user's session away.
+ */
+export type SessionResult =
+  | { status: "authenticated"; user: User }
+  | { status: "unauthenticated" }
+  | { status: "unreachable"; message: string };
+
+export async function fetchSession(): Promise<SessionResult> {
+  try {
+    const response = await apiFetch("/api/user");
+    const data = await response.json();
+    return { status: "authenticated", user: data.user as User };
+  } catch (err) {
+    if (err instanceof ApiAuthError) {
+      return { status: "unauthenticated" };
+    }
+    return { status: "unreachable", message: describeApiError(err) };
+  }
+}
+
+export type ReportTemplate = {
+  id: number;
+  name: string;
+  filters: Record<string, unknown>;
+};
+
+const NO_TEMPLATES: ReportTemplate[] = [{ id: -1, name: "--None--", filters: {} }];
+
+/**
+ * Dropdown fillers degrade to a usable fallback instead of throwing: an empty picker is
+ * recoverable, and the session banner already tells the user the server is unreachable.
+ */
+export async function fetchReportTemplates(reportKey: string): Promise<ReportTemplate[]> {
+  try {
+    const response = await apiFetch(`/api/reports/${encodeURIComponent(reportKey)}/templates`);
+    const data = await response.json();
+    return data.templates as ReportTemplate[];
+  } catch {
+    return NO_TEMPLATES;
+  }
+}
+
+export type ReportPeriod = { from_date: string; to_date: string };
+
+export type ReportPagination = {
+  page: number;
+  perPage: number;
+  total: number;
+  totalPages: number;
+};
+
+export type ReportData = {
+  items: unknown[];
+  period: ReportPeriod | null;
+
+  pagination: ReportPagination | null;
+};
+
+export type ReportFilters = {
+  periodId?: number | null;
+  monthId?: number | null;
+  warehouseIds?: string[];
+  productIds?: string[];
+  provinceIds?: number[];
+};
+
+export type PeriodOption = {
+  periodId: number;
+  monthId: number;
+  label: string;
+  fromDate: string;
+  toDate: string;
+};
+
+export type WarehouseOption = { id: string; code: string; name: string };
+
+export type ProductOption = { id: string; code: string; name: string };
+
+export type OrganizationOption = { id: number; code: string; name: string; parent: string | null };
+
+function applyFilters(params: URLSearchParams, filters?: ReportFilters): void {
+  if (!filters) return;
+  if (filters.periodId != null) params.set("period_id", String(filters.periodId));
+  if (filters.monthId != null) params.set("month_id", String(filters.monthId));
+  for (const id of filters.warehouseIds ?? []) params.append("warehouse_ids[]", id);
+  for (const id of filters.productIds ?? []) params.append("product_ids[]", id);
+  for (const id of filters.provinceIds ?? []) params.append("province_ids[]", String(id));
+}
+
+export type PtrDocument = { docId: string; docNo: string; docDate: string | null; status: string };
+
+export type PtrSignatory = { name: string | null; designation: string | null; office: string | null };
+
+export type PtrLine = {
+  lineNo: number;
+  sourceDocumentNo: string | null;
+  sourceRefDocNo: string | null;
+  programme: string | null;
+  productCode: string | null;
+  productDesc: string | null;
+  batchNo: string | null;
+  dateAcquired: string | null;
+  expiryDate: string | null;
+  rackCode: string | null;
+  qty: number;
+  uom: string | null;
+  unitPrice: number;
+  amount: number;
+  qtyReceived: number;
+};
+
+export type PtrReport = {
+  header: {
+    commodityIssueNo: string | null;
+    ptrNo: string | null;
+    datePrepared: string | null;
+    from: string | null;
+    to: string | null;
+    toCode: string | null;
+    transferType: string;
+    status: string | null;
+    postOrgName: string | null;
+    reasonForTransfer: string | null;
+    description: string | null;
+    baseDocNo: string | null;
+  };
+  lines: PtrLine[];
+  signatories: {
+    approved: PtrSignatory;
+    releasedIssued: PtrSignatory;
+    delivered: PtrSignatory;
+    received: PtrSignatory;
+  };
+};
+
+export async function fetchPtrDocuments(search: string): Promise<PtrDocument[]> {
+  const params = new URLSearchParams();
+  if (search) params.set("q", search);
+
+  const response = await apiFetch(`/api/reports/property-transfer/documents?${params.toString()}`);
+  const data = await response.json();
+  return data.documents as PtrDocument[];
+}
+
+export async function fetchPtrReport(docId: string): Promise<PtrReport> {
+  const response = await apiFetch(
+    `/api/reports/property-transfer/${encodeURIComponent(docId)}`,
+    {},
+    REPORT_TIMEOUT_MS
+  );
+  return (await response.json()) as PtrReport;
+}
+
+export type NearExpiryLine = {
+  productId: string | null;
+  productCode: string | null;
+  productDesc: string | null;
+  batchNo: string | null;
+  expiryDate: string | null;
+  vvmStage: string | null;
+  warehouseId: string | null;
+  warehouseName: string | null;
+  defaultUOM: string | null;
+  productGroup: string | null;
+  programmeCode: string | null;
+  programmeName: string | null;
+  province: string | null;
+  district: string | null;
+  llg: string | null;
+  sdp: string | null;
+  healthFacilityType: string | null;
+  warehouseType: string | null;
+  qcStatus: string | null;
+  stockBalance: number;
+  unitCost: number;
+  totalValue: number;
+  expiringIn1Months: number;
+  expiringIn3Months: number;
+  expiringIn6Months: number;
+  expiringIn9Months: number;
+  expiringIn12Months: number;
+  expiringIn24Months: number;
+  expiringIn36Months: number;
+  expiringIn36PlusMonths: number;
+};
+
+export type NearExpiryData = {
+  items: NearExpiryLine[];
+  extractedOn: string | null;
+  pagination: ReportPagination | null;
+};
+
+export async function fetchNearExpiryReportData(
+  templateId: number | null,
+  filters?: ReportFilters,
+  page = 1
+): Promise<NearExpiryData> {
+  const params = new URLSearchParams();
+  params.set("page", String(page));
+  if (templateId !== null && templateId > 0) {
+    params.set("template_id", String(templateId));
+  } else {
+    applyFilters(params, filters);
+  }
+
+  const response = await apiFetch(
+    `/api/reports/near-expiry/data?${params.toString()}`,
+    {},
+    REPORT_TIMEOUT_MS
+  );
+  const data = await response.json();
+  const p = data.pagination;
+
+  return {
+    items: data.items as NearExpiryLine[],
+    extractedOn: (data.extracted_on ?? null) as string | null,
+    pagination: p
+      ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages }
+      : null,
+  };
+}
+
+export async function fetchPeriodOptions(): Promise<PeriodOption[]> {
+  try {
+    const response = await apiFetch("/api/reports/filters/periods");
+    const data = await response.json();
+    return data.periods as PeriodOption[];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchWarehouseOptions(search: string): Promise<WarehouseOption[]> {
+  const params = new URLSearchParams();
+  if (search) params.set("q", search);
+
+  try {
+    const response = await apiFetch(`/api/reports/filters/warehouses?${params.toString()}`);
+    const data = await response.json();
+    return data.warehouses as WarehouseOption[];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchProductOptions(search: string): Promise<ProductOption[]> {
+  const params = new URLSearchParams();
+  if (search) params.set("q", search);
+
+  try {
+    const response = await apiFetch(`/api/reports/filters/products?${params.toString()}`);
+    const data = await response.json();
+    return data.products as ProductOption[];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchOrganizationOptions(search: string): Promise<OrganizationOption[]> {
+  const params = new URLSearchParams();
+  if (search) params.set("q", search);
+
+  try {
+    const response = await apiFetch(`/api/reports/filters/organizations?${params.toString()}`);
+    const data = await response.json();
+    return data.organizations as OrganizationOption[];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchA10ReportData(
+  templateId: number | null,
+  fromDate: string | null,
+  toDate: string | null,
+  filters?: ReportFilters,
+  page = 1
+): Promise<ReportData> {
+  const params = new URLSearchParams();
+  params.set("page", String(page));
+  if (templateId !== null && templateId > 0) {
+    params.set("template_id", String(templateId));
+  } else {
+    applyFilters(params, filters);
+  }
+  if (fromDate) params.set("from_date", fromDate);
+  if (toDate) params.set("to_date", toDate);
+
+  const response = await apiFetch(
+    `/api/reports/a10-monthly-inventory/data?${params.toString()}`,
+    {},
+    REPORT_TIMEOUT_MS
+  );
+  const data = await response.json();
+  const p = data.pagination;
+
+  return {
+    items: data.items as unknown[],
+    period: (data.period ?? null) as ReportPeriod | null,
+    pagination: p
+      ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages }
+      : null,
+  };
+}
+
+export async function fetchCurrentStockStatusReportData(
+  templateId: number | null,
+  filters?: ReportFilters,
+  page = 1
+): Promise<ReportData> {
+  const params = new URLSearchParams();
+  params.set("page", String(page));
+  if (templateId !== null && templateId > 0) {
+    params.set("template_id", String(templateId));
+  } else {
+    applyFilters(params, filters);
+  }
+
+  const response = await apiFetch(
+    `/api/reports/current-stock-status/data?${params.toString()}`,
+    {},
+    REPORT_TIMEOUT_MS
+  );
+  const data = await response.json();
+  const p = data.pagination;
+
+  return {
+    items: data.items as unknown[],
+    period: (data.period ?? null) as ReportPeriod | null,
+    pagination: p
+      ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages }
+      : null,
+  };
+}
+
+export type StockDetailLine = {
+  transactionType: string | null;
+  transactionNo: string | null;
+  transactionDate: string | null;
+  docDate: string | null;
+  productCode: string | null;
+  productDesc: string | null;
+  productGroup: string | null;
+  warehouseCode: string | null;
+  warehouseName: string | null;
+  binCode: string | null;
+  batchNo: string | null;
+  lotNo: string | null;
+  expiryDate: string | null;
+  uom: string | null;
+  receivedQty: number;
+  issuedQty: number;
+  balanceQty: number;
+  unitCost: number;
+  stockValue: number;
+  qcStatus: string | null;
+  batchQcStatus: string | null;
+  againstName: string | null;
+  province: string | null;
+  district: string | null;
+  llg: string | null;
+  sdp: string | null;
+  warehouseType: string | null;
+  programmeCode: string | null;
+  programmeName: string | null;
+  ptrNo: string | null;
+  blNo: string | null;
+  risNo: string | null;
+  rsdNo: string | null;
+  gpNo: string | null;
+  nodNo: string | null;
+  rfiNo: string | null;
+  contractNo: string | null;
+  donorName: string | null;
+  remark: string | null;
+};
+
+export type StockDetailData = {
+  items: StockDetailLine[];
+  period: ReportPeriod | null;
+  pagination: ReportPagination | null;
+};
+
+export async function fetchStockDetailReportData(
+  templateId: number | null,
+  filters?: ReportFilters,
+  page = 1
+): Promise<StockDetailData> {
+  const params = new URLSearchParams();
+  params.set("page", String(page));
+  if (templateId !== null && templateId > 0) {
+    params.set("template_id", String(templateId));
+  } else {
+    applyFilters(params, filters);
+  }
+
+  const response = await apiFetch(
+    `/api/reports/stock-detail/data?${params.toString()}`,
+    {},
+    REPORT_TIMEOUT_MS
+  );
+  const data = await response.json();
+  const p = data.pagination;
+
+  return {
+    items: data.items as StockDetailLine[],
+    period: (data.period ?? null) as ReportPeriod | null,
+    pagination: p
+      ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages }
+      : null,
+  };
+}

@@ -1,0 +1,23 @@
+# Editor
+.vscode/
+
+# Secrets. backend/.gitignore and frontend/.gitignore already cover these; repeated here
+# so the rule survives if either subdirectory file is ever edited.
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+vendor/
+.next/
+/backend/storage/*.key
+/backend/public/storage
+
+# Local databases
+*.sqlite
+*.sqlite-journal
+
+# Scratch artifacts
+login-page-*.png
+login-page-report.json

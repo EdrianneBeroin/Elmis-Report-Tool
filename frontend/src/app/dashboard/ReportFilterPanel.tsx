@@ -1,0 +1,280 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  fetchOrganizationOptions,
+  fetchPeriodOptions,
+  fetchProductOptions,
+  fetchWarehouseOptions,
+  type OrganizationOption,
+  type PeriodOption,
+  type ProductOption,
+  type ReportFilters,
+  type WarehouseOption,
+} from "@/lib/api";
+
+export function ReportFilterPanel({
+  showPeriod,
+  filters,
+  onChange,
+}: {
+  showPeriod: boolean;
+  filters: ReportFilters;
+  onChange: (next: ReportFilters) => void;
+}) {
+  const [periods, setPeriods] = useState<PeriodOption[]>([]);
+
+  useEffect(() => {
+    if (!showPeriod) return;
+    let cancelled = false;
+    fetchPeriodOptions().then((options) => {
+      if (cancelled) return;
+      setPeriods(options);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showPeriod]);
+
+  const periodValue =
+    filters.periodId != null && filters.monthId != null
+      ? `${filters.periodId}:${filters.monthId}`
+      : "";
+
+  return (
+    <div
+      className="print:hidden flex flex-wrap items-start gap-3 rounded-xl border px-3 py-2.5"
+      style={{ borderColor: "var(--border-hairline)", backgroundColor: "var(--surface-page)" }}
+    >
+      <span className="text-[11px] font-semibold pt-1.5" style={{ color: "var(--text-muted)" }}>
+        Filters
+      </span>
+
+      {showPeriod && (
+        <label className="flex flex-col gap-1">
+          <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+            Reporting period
+          </span>
+          <select
+            value={periodValue}
+            onChange={(e) => {
+              if (!e.target.value) {
+                onChange({ ...filters, periodId: null, monthId: null });
+                return;
+              }
+              const [periodId, monthId] = e.target.value.split(":").map(Number);
+              onChange({ ...filters, periodId, monthId });
+            }}
+            className="rounded-lg border px-2.5 py-1.5 text-xs min-w-[170px]"
+            style={{
+              borderColor: "var(--border-hairline)",
+              backgroundColor: "var(--surface-1)",
+              color: "var(--text-primary)",
+            }}
+          >
+            <option value="">--None--</option>
+            {periods.map((p) => (
+              <option key={`${p.periodId}:${p.monthId}`} value={`${p.periodId}:${p.monthId}`}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      <LookupMultiSelect
+        label="Warehouse"
+        placeholder="Search warehouses…"
+        selected={filters.warehouseIds ?? []}
+        onSelectedChange={(ids) => onChange({ ...filters, warehouseIds: ids })}
+        search={async (q) => {
+          const rows = await fetchWarehouseOptions(q);
+          return rows.map((r: WarehouseOption) => ({ key: r.id, label: r.name, hint: r.code }));
+        }}
+      />
+
+      <LookupMultiSelect
+        label="Product"
+        placeholder="Search products…"
+        selected={filters.productIds ?? []}
+        onSelectedChange={(ids) => onChange({ ...filters, productIds: ids })}
+        search={async (q) => {
+          const rows = await fetchProductOptions(q);
+          return rows.map((r: ProductOption) => ({ key: r.id, label: r.name, hint: r.code }));
+        }}
+      />
+
+      <LookupMultiSelect
+        label="Region / Province"
+        placeholder="Search regions…"
+        selected={(filters.provinceIds ?? []).map(String)}
+        onSelectedChange={(ids) =>
+          onChange({ ...filters, provinceIds: ids.map((id) => Number(id)) })
+        }
+        search={async (q) => {
+          const rows = await fetchOrganizationOptions(q);
+          return rows.map((r: OrganizationOption) => ({
+            key: String(r.id),
+            label: r.name,
+            hint: r.parent ?? r.code,
+          }));
+        }}
+      />
+    </div>
+  );
+}
+
+type LookupItem = { key: string; label: string; hint: string };
+
+function LookupMultiSelect({
+  label,
+  placeholder,
+  selected,
+  onSelectedChange,
+  search,
+}: {
+  label: string;
+  placeholder: string;
+  selected: string[];
+  onSelectedChange: (ids: string[]) => void;
+  search: (q: string) => Promise<LookupItem[]>;
+}) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<LookupItem[]>([]);
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const [labels, setLabels] = useState<Record<string, string>>({});
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const searchRef = useRef(search);
+
+  useEffect(() => {
+    searchRef.current = search;
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+
+    const timer = setTimeout(() => {
+      setLoading(true);
+      searchRef.current(query).then((rows) => {
+        if (cancelled) return;
+        setResults(rows);
+        setLoading(false);
+      });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onDocumentClick(event: MouseEvent) {
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onDocumentClick);
+    return () => document.removeEventListener("mousedown", onDocumentClick);
+  }, [open]);
+
+  const summary = useMemo(() => {
+    if (selected.length === 0) return "Any";
+    if (selected.length === 1) return labels[selected[0]] ?? "1 selected";
+    return `${selected.length} selected`;
+  }, [selected, labels]);
+
+  function toggle(item: LookupItem) {
+    setLabels((prev) => ({ ...prev, [item.key]: item.label }));
+    onSelectedChange(
+      selected.includes(item.key)
+        ? selected.filter((k) => k !== item.key)
+        : [...selected, item.key]
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-1 relative" ref={containerRef}>
+      <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+        {label}
+      </span>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="rounded-lg border px-2.5 py-1.5 text-xs text-left min-w-[170px] max-w-[220px] truncate"
+        style={{
+          borderColor: "var(--border-hairline)",
+          backgroundColor: "var(--surface-1)",
+          color: selected.length ? "var(--text-primary)" : "var(--text-muted)",
+        }}
+      >
+        {summary}
+      </button>
+
+      {open && (
+        <div
+          className="absolute top-full left-0 mt-1 z-20 w-[280px] rounded-xl border shadow-lg p-2"
+          style={{ borderColor: "var(--border-hairline)", backgroundColor: "var(--surface-1)" }}
+        >
+          <input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={placeholder}
+            className="w-full rounded-lg border px-2 py-1.5 text-xs mb-1.5"
+            style={{
+              borderColor: "var(--border-hairline)",
+              backgroundColor: "var(--surface-page)",
+              color: "var(--text-primary)",
+            }}
+          />
+          {selected.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onSelectedChange([])}
+              className="text-[11px] mb-1.5 underline"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Clear {selected.length}
+            </button>
+          )}
+          <div className="max-h-[220px] overflow-y-auto flex flex-col">
+            {loading && (
+              <span className="text-[11px] px-1 py-2" style={{ color: "var(--text-muted)" }}>
+                Searching…
+              </span>
+            )}
+            {!loading && results.length === 0 && (
+              <span className="text-[11px] px-1 py-2" style={{ color: "var(--text-muted)" }}>
+                No matches.
+              </span>
+            )}
+            {!loading &&
+              results.map((item) => (
+                <label
+                  key={item.key}
+                  className="flex items-start gap-2 px-1 py-1 cursor-pointer text-xs rounded-md hover:opacity-80"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={selected.includes(item.key)}
+                    onChange={() => toggle(item)}
+                  />
+                  <span className="flex flex-col leading-tight">
+                    <span>{item.label}</span>
+                    <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+                      {item.hint}
+                    </span>
+                  </span>
+                </label>
+              ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
