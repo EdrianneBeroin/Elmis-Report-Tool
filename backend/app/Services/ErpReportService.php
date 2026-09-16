@@ -125,12 +125,6 @@ class ErpReportService
         'Quarantine Quantity' => 'quarantineQuantity',
     ];
 
-    /**
-     * @param  string|null  $sqlWhere  A single WHERE condition, e.g. "([ProgrammeCode] LIKE '%HIV%')".
-     * @param  string|null  $warehouseIds  Comma-separated warehouse IDs, or null for unrestricted.
-     * @param  string|null  $productIds  Comma-separated product IDs, or null for unrestricted. This is
-     * @param  string|null  $provinceIds  Comma-separated province/region OrgIds (FillPostOrg1 in the
-     */
     public static function getA10MonthlyInventory(
         int $tenantId,
         int $orgId,
@@ -316,12 +310,6 @@ FROM (
             : 'MM/dd/yyyy';
     }
 
-    /**
-     * @param  string|null  $sqlWhere  A single WHERE condition, e.g. "([HealthFacilityType] LIKE '%RHU%')".
-     * @param  string|null  $warehouseIds  Comma-separated warehouse IDs (FillWare, filter:1 —
-     * @param  string|null  $productIds  Comma-separated product IDs (FillProd -> @ProductString), or
-     * @param  string|null  $provinceIds  Comma-separated province/region OrgIds (FillPostOrg1 ->
-     */
     public static function getStockAvailabilityAndStatus(
         int $tenantId,
         int $orgId,
@@ -338,8 +326,6 @@ FROM (
         ?int &$total = null,
         bool $aggregate = true,
     ): array {
-        // The printed report is one line per product and programme, summed across batches.
-        // Aggregating in SQL keeps pagination and the row total consistent with what is shown.
         $rows = ErpStockStatusQuery::run(
             tenantId: $tenantId,
             sqlWhere: $sqlWhere,
@@ -391,11 +377,6 @@ FROM (
         'availableForAllocationQuantity', 'damagedQuantity', 'quarantineQuantity',
     ];
 
-    /**
-     * ORDER BY the grouping key, in the order the GROUP BY declares it. Sorting on the raw
-     * columns rather than the SELECT aliases matters for the dates: ExpiryDate is projected
-     * as a formatted MM/dd/yyyy string, which would sort by month.
-     */
     private static function a10OrderBy(): string
     {
         return 'ORDER BY '.implode(', ', array_map(

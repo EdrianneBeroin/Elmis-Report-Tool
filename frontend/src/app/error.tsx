@@ -2,11 +2,7 @@
 
 import { useEffect } from "react";
 
-/**
- * Last line of defence: any render-time throw inside a route segment lands here instead
- * of blanking the page. `reset()` re-mounts the segment, so a transient failure costs a
- * click rather than a reload and a lost session.
- */
+
 export default function RouteError({
   error,
   reset,

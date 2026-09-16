@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\DB;
 
 class ErpCurrentPeriodResolver
 {
-    /**
-     * @return array{periodId: int, monthId: int, fromDate: string, toDate: string}|null
-     */
     public static function resolve(int $tenantId, int $orgId, ?string $onDate = null): ?array
     {
         $onDate ??= date('Y-m-d');
@@ -36,9 +33,6 @@ class ErpCurrentPeriodResolver
         ];
     }
 
-    /**
-     * @return array{fromDate: string, toDate: string}|null
-     */
     public static function rangeFor(int $tenantId, int $orgId, int $periodId, int $monthId): ?array
     {
         $row = DB::connection('sqlsrv_report')->selectOne(
@@ -60,9 +54,6 @@ class ErpCurrentPeriodResolver
         ];
     }
 
-    /**
-     * @return array{yearId: int, minYear: int, minMonth: int}|null
-     */
     public static function monthScope(int $tenantId, int $orgId, int $periodId, int $monthId): ?array
     {
         $row = DB::connection('sqlsrv_report')->selectOne(

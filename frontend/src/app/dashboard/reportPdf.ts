@@ -1,11 +1,4 @@
-/**
- * Shared PDF export for the tabular reports.
- *
- * The ERP prints a facility block at the top of every page — not just the first — with the
- * seal and title only on page one, and a "Page N of M" footer throughout. Reproducing that
- * is why the header is drawn from autoTable's didDrawPage hook: it fires for every page a
- * table touches, continuations included.
- */
+
 
 export type PdfColumn<T> = {
   label: string;
@@ -14,7 +7,7 @@ export type PdfColumn<T> = {
 };
 
 export type PdfGroup<T> = {
-  /** Repeated at the top of each page this group spans. */
+
   headerFields: Array<{ label: string; value: string }>;
   rows: T[];
 };
@@ -31,7 +24,7 @@ async function loadSeal(maxSize: number): Promise<string | null> {
     canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/png");
   } catch {
-    // Decorative only — a missing seal must not block the download.
+
     return null;
   }
 }
@@ -51,7 +44,7 @@ export async function downloadReportPdf<T>({
   columns: Array<PdfColumn<T>>;
   orientation?: "portrait" | "landscape";
   fontSize?: number;
-  /** "print" opens the generated PDF in the browser viewer with the print dialog armed. */
+
   mode?: "save" | "print";
 }): Promise<void> {
   const [{ jsPDF }, autoTableModule] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
@@ -93,8 +86,8 @@ export async function downloadReportPdf<T>({
     }
   }
 
-  // Header heights are fixed, so the table top is known before layout rather than read
-  // back from a hook that only runs once the position has already been chosen.
+
+
   const headerLines = (groups[0]?.headerFields.length ?? 0) * LINE;
   const topWithTitle = TITLE_BLOCK_TOP + headerLines + 4;
   const topPlain = HEADER_TOP + headerLines + 4;
@@ -126,7 +119,7 @@ export async function downloadReportPdf<T>({
     });
   });
 
-  // Page numbering has to wait until every page exists.
+
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
@@ -136,13 +129,13 @@ export async function downloadReportPdf<T>({
   }
 
   if (mode === "print") {
-    // Printing the generated PDF gives the same pagination and repeated headers as the
-    // download, which printing the HTML page never could.
+
+
     doc.autoPrint();
     const url = doc.output("bloburl") as unknown as string;
     const opened = window.open(url, "_blank");
     if (!opened) {
-      // Pop-up blocked — fall back to saving so the work is not lost.
+
       doc.save(`${fileName}_${new Date().toISOString().slice(0, 10)}.pdf`);
     }
     return;

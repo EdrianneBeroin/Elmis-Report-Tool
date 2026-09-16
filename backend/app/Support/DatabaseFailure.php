@@ -7,21 +7,8 @@ use Throwable;
 
 class DatabaseFailure
 {
-    /**
-     * SQLSTATE classes that mean the server was never reached or dropped us, as opposed
-     * to a statement the server understood and rejected. Class 08 is "connection
-     * exception"; HYT00/HYT01 are the ODBC driver's login and query timeouts.
-     *
-     * @var list<string>
-     */
     private const CONNECTION_SQLSTATES = ['HYT00', 'HYT01'];
 
-    /**
-     * Whether the failure is the ERP being unreachable rather than our SQL being wrong.
-     *
-     * The distinction matters because it decides what the user is told: an unreachable
-     * server is worth retrying, a bad query never is.
-     */
     public static function isConnectionFailure(Throwable $e): bool
     {
         for ($current = $e; $current !== null; $current = $current->getPrevious()) {
@@ -39,8 +26,6 @@ class DatabaseFailure
                 return true;
             }
 
-            // The sqlsrv driver reports an unreachable host with SQLSTATE HY000 and a
-            // driver-level message, so the state alone is not enough to classify it.
             if (self::looksLikeTransportFailure($current->getMessage())) {
                 return true;
             }

@@ -11,9 +11,6 @@ class ErpPropertyTransferReport
 
     private const PTR_ACTION_ID = 1;
 
-    /**
-     * @return list<array{docId: string, docNo: string, docDate: string|null, status: string, against: string|null}>
-     */
     public static function search(int $tenantId, int $orgId, ?string $search, int $limit = 50): array
     {
         $bindings = [$tenantId, $orgId, self::COMMODITY_ISSUE_DOC_TYPE];
@@ -40,9 +37,6 @@ class ErpPropertyTransferReport
         ], $rows);
     }
 
-    /**
-     * @return array{header: array<string, mixed>, lines: list<array<string, mixed>>, signatories: array<string, mixed>}|null
-     */
     public static function forDocument(int $tenantId, int $orgId, string $docId): ?array
     {
         $owner = DB::connection('sqlsrv')->selectOne(
@@ -121,9 +115,6 @@ class ErpPropertyTransferReport
         ];
     }
 
-    /**
-     * @return list<list<array<string, mixed>>>
-     */
     private static function runPrintProc(int $tenantId, string $docId): array
     {
         $pdo = DB::connection('sqlsrv')->getPdo();
@@ -152,11 +143,6 @@ class ErpPropertyTransferReport
         return $rowsets;
     }
 
-    /**
-     * @param  list<list<array<string, mixed>>>  $rowsets
-     * @param  list<string>  $columns
-     * @return list<array<string, mixed>>
-     */
     private static function rowsetWith(array $rowsets, array $columns): array
     {
         foreach ($rowsets as $rows) {
@@ -176,11 +162,6 @@ class ErpPropertyTransferReport
         return [];
     }
 
-    /**
-     * @param  list<list<array<string, mixed>>>  $rowsets
-     * @param  list<string>  $columns
-     * @return array<string, mixed>|null
-     */
     private static function firstRowsetWith(array $rowsets, array $columns): ?array
     {
         $rows = self::rowsetWith($rowsets, $columns);
@@ -188,10 +169,6 @@ class ErpPropertyTransferReport
         return $rows[0] ?? null;
     }
 
-    /**
-     * @param  array<string, mixed>|null  $row
-     * @return array{name: string|null, designation: string|null, office: string|null}
-     */
     private static function signatory(?array $row, string $namePrefix, string $detailPrefix): array
     {
         return [

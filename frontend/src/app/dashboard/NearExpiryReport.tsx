@@ -45,9 +45,9 @@ export function NearExpiryReport({
   page: number;
   onPageChange: (page: number) => void;
 }) {
-  // Keyed by the request it answers, so "loading" is derived from whether the settled result
-  // matches what is currently being asked for. That avoids flipping a loading flag inside the
-  // effect, which would cascade renders.
+
+
+
   const requestKey = JSON.stringify({ run, page });
   const [loaded, setLoaded] = useState<
     { key: string; data: NearExpiryData | null; error: string | null } | null
@@ -79,7 +79,7 @@ export function NearExpiryReport({
   const error = settled ? (loaded?.error ?? null) : null;
 
   function exportPdf(mode: "save" | "print" = "save") {
-    // One group: this report is not broken up by facility the way Stock Status is.
+
     const first = rows[0];
     return downloadReportPdf<NearExpiryLine>({
       title: "Near Expiry Report",
@@ -113,7 +113,7 @@ export function NearExpiryReport({
     });
   }
 
-  // Matches the ERP: an empty result is announced, not left as a blank grid.
+
   const [dismissedEmptyKey, setDismissedEmptyKey] = useState<string | null>(null);
   const emptyKey = settled && error === null && run !== null && rows.length === 0 ? requestKey : null;
 

@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\DB;
 
 class ErpReportFilterOptions
 {
-    /**
-     * @return list<array{periodId: int, monthId: int, label: string, fromDate: string, toDate: string}>
-     */
     public static function periods(int $tenantId, int $orgId): array
     {
         $rows = DB::connection('sqlsrv_report')->select(
@@ -30,9 +27,6 @@ class ErpReportFilterOptions
         ], $rows);
     }
 
-    /**
-     * @return list<array{id: string, code: string, name: string}>
-     */
     public static function warehouses(int $tenantId, int $userId, ?string $search, int $limit = 50): array
     {
         $bindings = [$tenantId, $userId];
@@ -62,13 +56,6 @@ class ErpReportFilterOptions
         ], $rows);
     }
 
-    /**
-     * The ERP's FillProd filter. Draft products (Status 0/1) are left out: they have never
-     * been transacted, so they cannot appear in a report. Blocked SKUs (Status 3, the
-     * "(Do not use this SKU)" ones) are kept, because stock booked against them still prints.
-     *
-     * @return list<array{id: string, code: string, name: string}>
-     */
     public static function products(int $tenantId, ?string $search, int $limit = 50): array
     {
         $bindings = [$tenantId];
@@ -95,9 +82,6 @@ class ErpReportFilterOptions
         ], $rows);
     }
 
-    /**
-     * @return list<array{id: int, code: string, name: string, parent: string|null}>
-     */
     public static function organizations(int $tenantId, ?string $search, int $limit = 50): array
     {
         $bindings = [$tenantId];

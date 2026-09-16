@@ -253,7 +253,7 @@ function PtrSheet({ report, total }: { report: PtrReport; total: number }) {
         </div>
 
         <div className="flex flex-col items-center mt-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+
           <img src="/images/doh-seal.png" alt="Department of Health seal" width={56} height={56} />
           <h3 className="font-bold mt-3 tracking-wide">PROPERTY TRANSFER REPORT</h3>
         </div>
@@ -381,7 +381,7 @@ function PtrSheet({ report, total }: { report: PtrReport; total: number }) {
           THE ABOVE REMARKS (if any)
         </p>
 
-        {}
+
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-8 break-before-page">
           <SignatureBlock title="APPROVED BY:" signatory={signatories.approved} />
           <SignatureBlock title="RELEASED/ISSUED BY:" signatory={signatories.releasedIssued} />

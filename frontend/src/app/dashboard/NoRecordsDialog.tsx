@@ -2,11 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-/**
- * The original shows a modal when a report renders no rows (reportfilters.js:2815) rather
- * than leaving an empty grid on screen. Title and wording match what eLMIS displays —
- * including "Report Preview", which is the original's own dialog-variable slip.
- */
+
 export function NoRecordsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const okRef = useRef<HTMLButtonElement>(null);
 

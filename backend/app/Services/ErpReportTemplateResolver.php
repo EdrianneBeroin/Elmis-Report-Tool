@@ -6,11 +6,6 @@ use Illuminate\Support\Facades\DB;
 
 class ErpReportTemplateResolver
 {
-    /**
-     * @return array{sqlWhere: ?string, warehouseIds: ?string, productIds: ?string, vendorIds: ?string, reasonIds: ?string, provinceIds: ?string, quarterId: ?int, periodId: ?int}|null
-     *
-     * @throws \RuntimeException if the template resolved with no warehouse/province/product
-     */
     public static function resolve(int $tenantId, int $erpTemplateId): ?array
     {
         $row = DB::connection('sqlsrv_metadata')->selectOne(

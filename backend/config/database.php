@@ -3,13 +3,6 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
-/*
- * Fail fast when an ERP host is unreachable. Without LoginTimeout the driver waits on the
- * OS TCP timeout, holding a PHP worker open long past the point the user gave up.
- *
- * The query timeout stays opt-in (0 = unlimited): a broad report template legitimately
- * runs past 100 seconds today, so capping it by default would break working reports.
- */
 $erpPdoOptions = defined('PDO::SQLSRV_ATTR_QUERY_TIMEOUT') && (int) env('ERP_DB_QUERY_TIMEOUT', 0) > 0
     ? [PDO::SQLSRV_ATTR_QUERY_TIMEOUT => (int) env('ERP_DB_QUERY_TIMEOUT', 0)]
     : [];

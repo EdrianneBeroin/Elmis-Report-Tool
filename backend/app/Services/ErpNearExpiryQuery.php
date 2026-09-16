@@ -22,15 +22,6 @@ class ErpNearExpiryQuery
         'WarehouseTypeId', 'WarehouseType', 'UnitCost', 'TotalValue', 'QCStatus',
     ];
 
-    /**
-     * @param  string|null  $sqlWhere  Template fragment from METADATAWEB.
-     * @param  string|null  $warehouseIds  Comma-separated ids, or null for every warehouse.
-     * @param  string|null  $productIds  Comma-separated ids, or null for every product.
-     * @param  string|null  $provinceIds  Comma-separated region/province OrgIds, or null.
-     * @param  int  $perPage  0 returns everything; anything else pages the result.
-     * @param  int|null  $total  Out: rows before paging.
-     * @return list<array<string, mixed>>
-     */
     public static function run(
         int $tenantId,
         ?string $sqlWhere,

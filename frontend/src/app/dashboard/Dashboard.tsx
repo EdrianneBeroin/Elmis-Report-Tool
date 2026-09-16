@@ -332,7 +332,7 @@ function StockStatusGroupHeader({ item }: { item: StockStatusLineItem }) {
   );
 }
 
-/** Rows arrive ordered by warehouse, so consecutive runs form the printed groups. */
+
 function groupStockStatusByWarehouse(
   items: StockStatusLineItem[]
 ): Array<{ key: string; header: StockStatusLineItem; rows: StockStatusLineItem[] }> {
@@ -360,7 +360,7 @@ function downloadStockStatusPdf(items: StockStatusLineItem[], mode: "save" | "pr
         c.numeric ? (r[c.key] as number).toLocaleString() : String(r[c.key] ?? ""),
       numeric: c.numeric,
     })),
-    // One group per warehouse, so the facility block repeats exactly as the ERP prints it.
+
     groups: groupStockStatusByWarehouse(items).map((g) => ({
       headerFields: STOCK_STATUS_HEADER.map((f) => ({
         label: f.label,
@@ -371,8 +371,8 @@ function downloadStockStatusPdf(items: StockStatusLineItem[], mode: "save" | "pr
   });
 }
 
-// The printed report shows exactly these five; warehouse and org details live in the
-// group header above the table, not as repeated columns.
+
+
 const STOCK_STATUS_COLUMNS: Array<{ label: string; key: keyof StockStatusLineItem; numeric?: boolean }> = [
   { label: "Product Code", key: "productCode" },
   { label: "Product Description", key: "productDesc" },
@@ -641,7 +641,7 @@ function A10PrintSheet({
       </div>
 
       <div className="flex flex-col items-center gap-1 mt-1">
-        {/* eslint-disable-next-line @next/next/no-img-element -- next/image's lazy loading doesn't fire reliably under print media */}
+
         <img src="/images/doh-seal.png" alt="Department of Health seal" width={64} height={64} />
         <p className="text-sm font-bold">Monthly Inventory</p>
         <p className="text-[10px]">
@@ -739,7 +739,7 @@ function ErrorNote({ message }: { message: string }) {
   );
 }
 
-// A hue per report kind, so the pool reads as colour-coded rather than uniformly grey.
+
 const REPORT_HUE: Record<string, { base: string; soft: string }> = {
   a10: { base: "var(--hue-violet)", soft: "var(--hue-violet-soft)" },
   "stock-status": { base: "var(--hue-teal)", soft: "var(--hue-teal-soft)" },
@@ -766,9 +766,9 @@ export default function Dashboard() {
   const [stockStatusPage, setStockStatusPage] = useState(1);
   const [nearExpiryPage, setNearExpiryPage] = useState(1);
   const [stockDetailPage, setStockDetailPage] = useState(1);
-  // Reports run when Generate is pressed, not while the controls are being changed. The
-  // dropdowns and filter panel hold a draft; these hold what was actually submitted, so a
-  // half-set scope never fires a query that can take minutes.
+
+
+
   const [a10Run, setA10Run] = useState<RunScope | null>(null);
   const [stockStatusRun, setStockStatusRun] = useState<RunScope | null>(null);
   const [nearExpiryRun, setNearExpiryRun] = useState<RunScope | null>(null);
@@ -797,8 +797,8 @@ export default function Dashboard() {
     let cancelled = false;
     fetchSession().then((result) => {
       if (cancelled) return;
-      // Only a real 401 ends the session. An unreachable server leaves the user
-      // signed in and offers a retry, so an outage never costs them their work.
+
+
       if (result.status === "unauthenticated") {
         router.replace("/login");
         return;
@@ -824,12 +824,12 @@ export default function Dashboard() {
   }
 
   async function handleLogout() {
-    // The local session is being abandoned either way; a failed server call must not
-    // strand the user on a page they have already logged out of.
+
+
     try {
       await logout();
     } catch {
-      // Ignored: navigating to /login is the meaningful part.
+
     }
     router.push("/login");
   }
@@ -1053,9 +1053,9 @@ export default function Dashboard() {
 
   const effectiveStockStatusItems = liveStockStatusItems ?? [];
 
-  // The ERP announces an empty result with a modal rather than an empty grid. Derived
-  // from the settled run so it reappears for each new Generate, and the key lets OK
-  // dismiss just this run.
+
+
+
   const [dismissedEmptyKey, setDismissedEmptyKey] = useState<string | null>(null);
 
   const a10EmptyKey =
@@ -1353,12 +1353,12 @@ export default function Dashboard() {
                     selectedReport.kind === "stock-detail") && (
                     <button
                       onClick={() => {
-                        // eLMIS does run with the dropdown on --None--: its filter panel
-                        // is pre-filled from the user's own warehouse (admin.User.WarehouseId),
-                        // so "no template" still means "my warehouse", not "everything". We
-                        // apply the same default server-side, so a user who has one may
-                        // generate freely. Only a user with no default warehouse and no
-                        // filters is blocked, because that really would scan every warehouse.
+
+
+
+
+
+
                         const hasScope =
                           (activeTemplateId ?? 0) > 0 ||
                           (user?.warehouse_id ?? null) !== null ||
@@ -1470,9 +1470,7 @@ export default function Dashboard() {
                         {liveA10Pagination.totalPages.toLocaleString()} only
                       </span>
                     )}
-                  {/* Print the generated PDF rather than the HTML page: it already carries
-                      the repeated facility header, pagination and page numbering. Reports
-                      rendered by their own component carry their own Print button. */}
+
                   {((selectedReport.kind === "a10" && effectiveA10LineItems.length > 0) ||
                     (selectedReport.kind === "stock-status" && effectiveStockStatusItems.length > 0)) && (
                     <button
@@ -1501,8 +1499,8 @@ export default function Dashboard() {
 
               {activeTemplateId !== undefined && (activeTemplateId ?? 0) <= 0 && (
                   <ReportFilterPanel
-                    // FillFinancialQuarter is on every form the ERP defines except Current
-                    // Stock Status, which reports an as-of balance rather than a period.
+
+
                     showPeriod={selectedReport.kind !== "stock-status"}
                     filters={reportFilters}
                     onChange={(next) => {
@@ -1626,8 +1624,7 @@ export default function Dashboard() {
                     groupStockStatusByWarehouse(effectiveStockStatusItems).map((group) => (
                       <div key={group.key}>
                         <table className="w-full text-xs rows-teal">
-                          {/* The facility block lives inside <thead> so browsers repeat it
-                              on every printed page, the way the ERP PDF does. */}
+
                           <thead>
                             <tr>
                               <td colSpan={STOCK_STATUS_COLUMNS.length} className="p-0">

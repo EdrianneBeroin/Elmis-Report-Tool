@@ -7,15 +7,6 @@ use PDO;
 
 class ErpStockStatusQuery
 {
-    /**
-     * @param  string|null  $sqlWhere  Template fragment from METADATAWEB, applied outside the
-     * @param  string|null  $warehouseIds  Comma-separated ids, or null for every warehouse.
-     * @param  string|null  $productIds  Comma-separated ids, or null for every product.
-     * @param  string|null  $provinceIds  Comma-separated region/province OrgIds, or null.
-     * @param  int  $perPage  0 returns everything; anything else pages the result.
-     * @param  int|null  $total  Out: rows before paging.
-     * @return list<array<string, mixed>>
-     */
     public static function run(
         int $tenantId,
         ?string $sqlWhere,
@@ -75,11 +66,6 @@ COLS;
 
     private const ORDER_BY = 'ORDER BY [ProductId], [WarehouseId], [BatchNo], [LotNo], [ExpiryDate], [QCStatus], [SourceDoc]';
 
-    /**
-     * What the printed Current Stock Status Report groups by: one line per product and
-     * programme within a warehouse. The org columns come along so the page header
-     * (Region / Province / City-Municipality / Health Facility / Warehouse) still resolves.
-     */
     private const AGGREGATE_GROUP_COLUMNS = '[ProductCode], [ProductDesc], [ProgrammeCode], [ProgrammeName], [UOM]'
         .', [WarehouseCode], [WarehouseName], [ProvinceEng], [DistrictEng], [LLGEng], [SDPEng], [HealthFacility]';
 

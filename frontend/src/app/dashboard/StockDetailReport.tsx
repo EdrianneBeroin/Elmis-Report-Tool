@@ -12,7 +12,7 @@ import {
 import { ReportPager } from "./ReportPager";
 import { downloadReportPdf } from "./reportPdf";
 
-// Column order follows the ERP's own DisplayOrder for FormId 6369.
+
 const COLUMNS: Array<{ key: keyof StockDetailLine; label: string; numeric?: boolean; date?: boolean }> = [
   { key: "transactionDate", label: "Transaction Date", date: true },
   { key: "transactionType", label: "Transaction Type" },
@@ -60,8 +60,8 @@ export function StockDetailReport({
   page: number;
   onPageChange: (page: number) => void;
 }) {
-  // Keyed by the request it answers, so "loading" is derived rather than set inside the
-  // effect. This report can take minutes, so the key also guards against a stale answer.
+
+
   const requestKey = JSON.stringify({ run, page });
   const [loaded, setLoaded] = useState<
     { key: string; data: StockDetailData | null; error: string | null } | null

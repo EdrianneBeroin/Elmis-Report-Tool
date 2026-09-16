@@ -17,12 +17,6 @@ class StockDetailReportController extends Controller
 
     private const MAX_PER_PAGE = 2000;
 
-    /**
-     * Raw ERP column name => the key we expose. The proc emits 77 columns; these are the
-     * ones the Stock Detail layout shows, in the ERP's own DisplayOrder.
-     *
-     * @var array<string, string>
-     */
     private const COLUMN_MAP = [
         'Transaction Type' => 'transactionType',
         'Transaction No' => 'transactionNo',
@@ -65,12 +59,10 @@ class StockDetailReportController extends Controller
         'Remark' => 'remark',
     ];
 
-    /** @var list<string> */
     private const NUMERIC_KEYS = [
         'receivedQty', 'issuedQty', 'balanceQty', 'unitCost', 'stockValue',
     ];
 
-    /** @var list<string> */
     private const DATE_KEYS = ['transactionDate', 'docDate', 'expiryDate'];
 
     public function show(Request $request)
@@ -130,24 +122,17 @@ class StockDetailReportController extends Controller
             $provinceIds = $scope['provinceIds'];
         }
 
-        // The ERP pre-fills the warehouse filter from admin.User.WarehouseId, so a run with
-        // the template dropdown on --None-- and nothing typed is still scoped to the user's
-        // own warehouse rather than the whole country. Without this our reports would either
-        // refuse to run or scan everything, neither of which is what eLMIS does.
         if ($warehouseIds === null && $productIds === null && $provinceIds === null
             && $user->warehouse_id !== null) {
             $warehouseIds = (string) $user->warehouse_id;
         }
 
-        // This one walks every stock transaction, so a genuinely unscoped run is refused
-        // rather than left to crawl. Users with a default warehouse never reach this.
         if ($warehouseIds === null && $productIds === null && $provinceIds === null) {
             throw ValidationException::withMessages([
                 'template_id' => 'Choose a saved template or a warehouse/province scope before running this report.',
             ]);
         }
 
-        // The range only bounds the ledger window; the ERP defaults it the same way.
         $fromDate = $validated['from_date'] ?? date('Y-01-01');
         $toDate = $validated['to_date'] ?? date('Y-m-d');
 
@@ -196,10 +181,6 @@ class StockDetailReportController extends Controller
         ]);
     }
 
-    /**
-     * @param  array<string, mixed>  $row
-     * @return array<string, mixed>
-     */
     private static function mapRow(array $row): array
     {
         $mapped = [];
@@ -210,7 +191,6 @@ class StockDetailReportController extends Controller
             if (in_array($key, self::NUMERIC_KEYS, true)) {
                 $value = is_numeric($value) ? (float) $value : 0;
             } elseif (in_array($key, self::DATE_KEYS, true)) {
-                // The proc substitutes 1753-01-01 for "no date"; showing that helps nobody.
                 $value = is_string($value) && ! str_starts_with($value, '1753-01-01')
                     ? substr($value, 0, 10)
                     : null;
@@ -222,9 +202,6 @@ class StockDetailReportController extends Controller
         return $mapped;
     }
 
-    /**
-     * @param  array<int, int|string>|null  $ids
-     */
     private static function idList(?array $ids): ?string
     {
         if ($ids === null || $ids === []) {

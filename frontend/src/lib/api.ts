@@ -76,8 +76,8 @@ async function timedFetch(url: string, init: RequestInit, timeoutMs: number): Pr
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (err) {
-    // A fetch rejection means no response was ever produced: host down, DNS failure,
-    // CORS block, or our own abort. None of these are session-ending on their own.
+
+
     if (err instanceof DOMException && err.name === "AbortError") {
       throw new ApiTimeoutError();
     }
@@ -129,8 +129,8 @@ async function apiFetch(
     throw new ApiValidationError(body.message ?? "Validation failed.", body.errors ?? {});
   }
 
-  // 419 is Laravel's expired-CSRF status; for a cookie SPA it means the same thing to
-  // the user as a 401 — the session is no longer usable.
+
+
   if (response.status === 401 || response.status === 419) {
     throw new ApiAuthError();
   }
@@ -150,8 +150,8 @@ export type User = {
   name: string;
   email: string;
   org_id: number | null;
-  // The ERP's default warehouse for this user; it scopes a report run that has no
-  // template and no filters, the way eLMIS pre-fills its filter panel.
+
+
   warehouse_id?: string | null;
   role_id?: number;
   role?: string;
@@ -171,10 +171,7 @@ export async function logout(): Promise<void> {
   await apiFetch("/api/logout", { method: "POST" });
 }
 
-/**
- * Distinguishes "not signed in" from "server unreachable". Collapsing the two is what
- * lets a momentary outage look like a logout and throw the user's session away.
- */
+
 export type SessionResult =
   | { status: "authenticated"; user: User }
   | { status: "unauthenticated" }
@@ -201,10 +198,7 @@ export type ReportTemplate = {
 
 const NO_TEMPLATES: ReportTemplate[] = [{ id: -1, name: "--None--", filters: {} }];
 
-/**
- * Dropdown fillers degrade to a usable fallback instead of throwing: an empty picker is
- * recoverable, and the session banner already tells the user the server is unreachable.
- */
+
 export async function fetchReportTemplates(reportKey: string): Promise<ReportTemplate[]> {
   try {
     const response = await apiFetch(`/api/reports/${encodeURIComponent(reportKey)}/templates`);

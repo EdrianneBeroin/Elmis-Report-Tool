@@ -41,7 +41,7 @@ export default function LoginPage() {
   useEffect(() => {
     const saved = readRememberedEmail();
     if (saved === null) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrating from storage, which is only readable after mount
+
     setEmail(saved);
     setRemember(true);
   }, []);
@@ -94,7 +94,7 @@ export default function LoginPage() {
           ["--tw-ring-color" as string]: "rgba(0,0,0,0.04)",
         }}
       >
-        {}
+
         <div
           className="hidden lg:flex lg:w-1/2 relative flex-col justify-between p-12 overflow-hidden text-white"
           style={{
@@ -135,7 +135,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {}
+
         <div
           className="flex-1 flex items-center justify-center p-8 sm:p-14"
           style={{ backgroundColor: "var(--surface-1)" }}

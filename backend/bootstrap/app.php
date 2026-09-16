@@ -23,16 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // Every API failure leaves as JSON with a `message` the SPA can show, so a dead
-        // ERP or an unexpected bug never reaches the browser as an HTML error page that
-        // response.json() would choke on.
         $exceptions->render(function (Throwable $e, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
             }
 
-            // Let Laravel keep rendering the ones it already models properly:
-            // 401/403/404/419/422 all carry meaning the frontend acts on.
             if ($e instanceof HttpExceptionInterface) {
                 return null;
             }

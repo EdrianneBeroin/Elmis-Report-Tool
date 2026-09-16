@@ -5,34 +5,12 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 use PDO;
 
-/**
- * Stock Detail Report (ERP FormId 6369), ported from reports.BinCardDetailWithRefDocNo.
- *
- * GENERATED FILE — do not hand-edit. Regenerate from the proc with the builder in the
- * scratchpad so the 2,400 lines of temp-table SQL stay byte-for-byte identical to the ERP's.
- *
- * Two deliberate departures from the proc:
- *
- *  1. The proc ends by calling reports.GetReportDetails to fetch the template's column
- *     list and then builds its SELECT dynamically. We select the dataset as-is and let
- *     the API shape the columns, so one query serves every template.
- *
- *  2. It pages with COUNT(*) OVER () + OFFSET/FETCH instead of returning the whole set.
- *
- * Warehouse and product scope are already pushed down inside the proc's temp tables (14
- * sites each), which is why those filters are fast. Province/district/LLG/SDP are applied
- * on the outer result exactly as the proc does — pushing them further down would change
- * which rows the grouping sees.
- */
 class ErpStockDetailQuery
 {
     private const TOTAL_COLUMN = '__total';
 
     private const ORDER_BY = 'ORDER BY [BatchQCStatus], CASE WHEN [DocTypeId] = 1063 THEN [CreatedDate] ELSE [Transaction Date] END, CASE WHEN [DocTypeId] = 1063 THEN 0 ELSE [Received Qty] END DESC, CASE WHEN [DocTypeId] = 1063 THEN 0 ELSE [Issued Qty] END ASC';
 
-    /**
-     * @return list<array<string, mixed>>
-     */
     public static function run(
         int $tenantId,
         int $orgId,
@@ -54,8 +32,6 @@ class ErpStockDetailQuery
     ): array {
         $offset = max(0, ($page - 1) * $perPage);
 
-        // The ERP always sends '' rather than NULL: common.SplitData(NULL) yields a NULL
-        // row, and IN (NULL) is UNKNOWN, which silently returns nothing.
         $declarations = implode("\n", [
             'DECLARE @TenantId AS INT = '.$tenantId,
             'DECLARE @OrgId AS SMALLINT = '.$orgId,
@@ -103,8 +79,6 @@ class ErpStockDetailQuery
             .$paging
             ."\n\n".self::drops();
 
-        // Temp tables are scoped to the batch that made them, and PDO::prepare would run
-        // each statement through sp_prepexec in its own scope, so this goes as one batch.
         $pdo = DB::connection('sqlsrv_report')->getPdo();
         $stmt = $pdo->query($sql);
 
@@ -132,10 +106,6 @@ class ErpStockDetailQuery
         return "'".str_replace("'", "''", $value)."'";
     }
 
-    /**
-     * Only digits, commas and minus signs reach the SQL text, so a scope list cannot
-     * carry anything injectable.
-     */
     private static function intList(?string $ids): string
     {
         if ($ids === null || trim($ids) === '') {

@@ -1,10 +1,6 @@
 "use client";
 
-/**
- * Catches failures in the root layout itself, which error.tsx cannot reach. It replaces
- * the whole document, so it must render its own <html>/<body> and cannot rely on the
- * app's stylesheet being present.
- */
+
 export default function GlobalError({
   error,
   reset,

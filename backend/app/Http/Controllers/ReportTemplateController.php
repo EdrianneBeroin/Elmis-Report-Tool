@@ -9,8 +9,6 @@ class ReportTemplateController extends Controller
 {
     public function index(Request $request, string $reportKey)
     {
-        // The original prepends --None-- in reportpool.js rather than storing it, so it is
-        // always present even when the user has been granted nothing.
         $none = ['id' => -1, 'name' => '--None--', 'filters' => []];
 
         $formId = ErpReportTemplateDirectory::formIdFor($reportKey);

@@ -9,11 +9,6 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 use Throwable;
 
-/**
- * Saved templates are granted per user in the ERP. These cover the two halves of that:
- * the dropdown only lists what you were granted, and the report endpoints refuse a
- * template you were not granted even if you ask for it by id.
- */
 class ReportTemplateAccessTest extends TestCase
 {
     use RefreshDatabase;
@@ -93,7 +88,6 @@ class ReportTemplateAccessTest extends TestCase
             $this->markTestSkipped('The fixture user has no A10 templates.');
         }
 
-        // The range only labels the header, so omitting it must not block the run.
         $response = $this->actingAs($this->userWith(self::USER_WITH_TEMPLATES))
             ->getJson('/api/reports/a10-monthly-inventory/data?template_id='.$granted[0]['id'])
             ->assertOk();
@@ -115,7 +109,6 @@ class ReportTemplateAccessTest extends TestCase
             $this->markTestSkipped('The fixture user has no Near Expiry templates to borrow.');
         }
 
-        // The guard runs before any report query, so this must not touch the ERP report DB.
         $this->actingAs($this->userWith(self::USER_WITHOUT_TEMPLATES))
             ->getJson('/api/reports/near-expiry/data?template_id='.$granted[0]['id'])
             ->assertStatus(422)

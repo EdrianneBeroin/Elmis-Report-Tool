@@ -44,9 +44,6 @@ class NearExpiryReportController extends Controller
         if (! empty($validated['template_id'])) {
             $erpTemplateId = (int) $validated['template_id'];
 
-            // template_id arrives from the client, so the grant is re-checked here:
-            // appearing in the dropdown and being allowed to run must not be separate
-            // guarantees.
             if (! ErpReportTemplateDirectory::isGrantedTo($tenantId, self::FORM_ID, $userId, $orgId, $erpTemplateId)) {
                 throw ValidationException::withMessages([
                     'template_id' => 'This saved template is not available to your account.',
@@ -75,10 +72,6 @@ class NearExpiryReportController extends Controller
             $provinceIds = $scope['provinceIds'];
         }
 
-        // The ERP pre-fills the warehouse filter from admin.User.WarehouseId, so a run with
-        // the template dropdown on --None-- and nothing typed is still scoped to the user's
-        // own warehouse rather than the whole country. Without this our reports would either
-        // refuse to run or scan everything, neither of which is what eLMIS does.
         if ($warehouseIds === null && $productIds === null && $provinceIds === null
             && $user->warehouse_id !== null) {
             $warehouseIds = (string) $user->warehouse_id;
@@ -118,10 +111,6 @@ class NearExpiryReportController extends Controller
         ]);
     }
 
-    /**
-     * @param  array<string, mixed>  $row
-     * @return array<string, mixed>
-     */
     private static function mapRow(array $row): array
     {
         $number = static fn ($v) => is_numeric($v) ? (float) $v : 0.0;
@@ -168,9 +157,6 @@ class NearExpiryReportController extends Controller
         ];
     }
 
-    /**
-     * @param  array<int, int>|null  $ids
-     */
     private static function idList(?array $ids): ?string
     {
         if (empty($ids)) {
