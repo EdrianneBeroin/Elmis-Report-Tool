@@ -41,7 +41,7 @@ export default function LoginPage() {
   useEffect(() => {
     const saved = readRememberedEmail();
     if (saved === null) return;
-
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrating from storage, which is only readable after mount
     setEmail(saved);
     setRemember(true);
   }, []);

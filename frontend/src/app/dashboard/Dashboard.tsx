@@ -642,6 +642,7 @@ function A10PrintSheet({
 
       <div className="flex flex-col items-center gap-1 mt-1">
 
+        {/* eslint-disable-next-line @next/next/no-img-element -- next/image's lazy loading doesn't fire reliably under print media */}
         <img src="/images/doh-seal.png" alt="Department of Health seal" width={64} height={64} />
         <p className="text-sm font-bold">Monthly Inventory</p>
         <p className="text-[10px]">

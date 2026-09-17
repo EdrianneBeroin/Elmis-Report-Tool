@@ -254,6 +254,7 @@ function PtrSheet({ report, total }: { report: PtrReport; total: number }) {
 
         <div className="flex flex-col items-center mt-2">
 
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/doh-seal.png" alt="Department of Health seal" width={56} height={56} />
           <h3 className="font-bold mt-3 tracking-wide">PROPERTY TRANSFER REPORT</h3>
         </div>
