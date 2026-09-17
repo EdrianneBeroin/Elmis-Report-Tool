@@ -196,18 +196,19 @@ export function NearExpiryReport({
         <tbody className="divide-y" style={{ borderColor: "var(--border-hairline)" }}>
           {rows.length === 0 && (
             <tr>
-              <td
-                colSpan={9 + BUCKETS.length}
-                className="px-3 py-6 text-center"
-                style={{ color: "var(--text-muted)" }}
-              >
-                {loading
+              <td colSpan={9 + BUCKETS.length} className="p-0">
+                <div
+                  className="sticky left-0 px-3 py-6"
+                  style={{ color: "var(--text-muted)", maxWidth: "100vw" }}
+                >
+                  {loading
                   ? "Loading…"
                   : error
                     ? error
                     : run === null
                       ? "Choose a scope above, then press Generate."
                       : "No near expiry data for this scope."}
+                </div>
               </td>
             </tr>
           )}

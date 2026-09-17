@@ -188,18 +188,19 @@ export function StockDetailReport({
           <tbody className="divide-y" style={{ borderColor: "var(--border-hairline)" }}>
             {rows.length === 0 && (
               <tr>
-                <td
-                  colSpan={COLUMNS.length + 1}
-                  className="px-3 py-6 text-center"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  {loading
+                <td colSpan={COLUMNS.length + 1} className="p-0">
+                  <div
+                    className="sticky left-0 px-3 py-6"
+                    style={{ color: "var(--text-muted)", maxWidth: "100vw" }}
+                  >
+                    {loading
                     ? "Loading… this report walks every stock transaction and can take a few minutes."
                     : error
                       ? error
                       : run === null
                         ? "Choose a scope above, then press Generate."
                         : "No stock detail data for this scope."}
+                  </div>
                 </td>
               </tr>
             )}

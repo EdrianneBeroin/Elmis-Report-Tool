@@ -1,7 +1,7 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const SHORT_TIMEOUT_MS = 15_000;
-const REPORT_TIMEOUT_MS = 300_000;
+const REPORT_TIMEOUT_MS = 900_000;
 
 export class ApiError extends Error {}
 
