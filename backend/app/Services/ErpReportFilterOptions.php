@@ -70,7 +70,7 @@ class ErpReportFilterOptions
         $rows = DB::connection('sqlsrv_report')->select(
             "SELECT TOP {$limit} P.ProductId, P.ProductCode, P.ProductDesc
              FROM [inventory].[Product] P WITH(NOLOCK)
-             WHERE P.TenantId = ? AND P.Status IN (2, 3){$filter}
+             WHERE P.TenantId = ?{$filter}
              ORDER BY P.ProductDesc",
             $bindings,
         );
