@@ -133,7 +133,7 @@ class StockDetailReportController extends Controller
             ]);
         }
 
-        $fromDate = $validated['from_date'] ?? date('Y-01-01');
+        $fromDate = $validated['from_date'] ?? date('Y-m-01');
         $toDate = $validated['to_date'] ?? date('Y-m-d');
 
         $page = (int) ($validated['page'] ?? 1);

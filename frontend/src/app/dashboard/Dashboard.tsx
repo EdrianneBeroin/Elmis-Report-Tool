@@ -1503,6 +1503,7 @@ export default function Dashboard() {
 
 
                     showPeriod={selectedReport.kind !== "stock-status"}
+                    showDateRange={selectedReport.kind === "stock-detail"}
                     filters={reportFilters}
                     onChange={(next) => {
                       setReportFilters(next);

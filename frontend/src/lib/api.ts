@@ -231,6 +231,8 @@ export type ReportFilters = {
   warehouseIds?: string[];
   productIds?: string[];
   provinceIds?: number[];
+  fromDate?: string | null;
+  toDate?: string | null;
 };
 
 export type PeriodOption = {
@@ -254,6 +256,8 @@ function applyFilters(params: URLSearchParams, filters?: ReportFilters): void {
   for (const id of filters.warehouseIds ?? []) params.append("warehouse_ids[]", id);
   for (const id of filters.productIds ?? []) params.append("product_ids[]", id);
   for (const id of filters.provinceIds ?? []) params.append("province_ids[]", String(id));
+  if (filters.fromDate) params.set("from_date", filters.fromDate);
+  if (filters.toDate) params.set("to_date", filters.toDate);
 }
 
 export type PtrDocument = { docId: string; docNo: string; docDate: string | null; status: string };

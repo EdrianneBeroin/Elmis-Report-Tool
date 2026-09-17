@@ -15,10 +15,12 @@ import {
 
 export function ReportFilterPanel({
   showPeriod,
+  showDateRange = false,
   filters,
   onChange,
 }: {
   showPeriod: boolean;
+  showDateRange?: boolean;
   filters: ReportFilters;
   onChange: (next: ReportFilters) => void;
 }) {
@@ -80,6 +82,43 @@ export function ReportFilterPanel({
             ))}
           </select>
         </label>
+      )}
+
+      {showDateRange && (
+        <>
+          <label className="flex flex-col gap-1">
+            <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+              From
+            </span>
+            <input
+              type="date"
+              value={filters.fromDate ?? ""}
+              onChange={(e) => onChange({ ...filters, fromDate: e.target.value || null })}
+              className="rounded-lg border px-2.5 py-1.5 text-xs"
+              style={{
+                borderColor: "var(--border-hairline)",
+                backgroundColor: "var(--surface-1)",
+                color: "var(--text-primary)",
+              }}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+              To
+            </span>
+            <input
+              type="date"
+              value={filters.toDate ?? ""}
+              onChange={(e) => onChange({ ...filters, toDate: e.target.value || null })}
+              className="rounded-lg border px-2.5 py-1.5 text-xs"
+              style={{
+                borderColor: "var(--border-hairline)",
+                backgroundColor: "var(--surface-1)",
+                color: "var(--text-primary)",
+              }}
+            />
+          </label>
+        </>
       )}
 
       <LookupMultiSelect
