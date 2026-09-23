@@ -20,6 +20,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/reports/filters/products', [ReportFilterOptionsController::class, 'products']);
     Route::get('/reports/filters/organizations', [ReportFilterOptionsController::class, 'organizations']);
     Route::get('/reports/{reportKey}/templates', [ReportTemplateController::class, 'index']);
+    Route::post('/reports/{reportKey}/templates', [ReportTemplateController::class, 'store']);
     Route::get('/reports/a10-monthly-inventory/data', [A10ReportController::class, 'show']);
     Route::get('/reports/current-stock-status/data', [CurrentStockStatusController::class, 'show']);
     Route::get('/reports/near-expiry/data', [NearExpiryReportController::class, 'show']);

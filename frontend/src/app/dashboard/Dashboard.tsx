@@ -12,6 +12,7 @@ import {
   fetchReportTemplates,
   fetchSession,
   logout,
+  saveReportTemplate,
   type ReportTemplate,
   type User,
 } from "@/lib/api";
@@ -794,6 +795,10 @@ export default function Dashboard() {
     { id: -1, name: "--None--", filters: {} },
   ]);
 
+  const [newTemplateName, setNewTemplateName] = useState("");
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [saveTemplateError, setSaveTemplateError] = useState<string | null>(null);
+
   useEffect(() => {
     let cancelled = false;
     fetchSession().then((result) => {
@@ -851,6 +856,46 @@ export default function Dashboard() {
     () => REPORTS.find((report) => report.id === selectedId) ?? null,
     [selectedId]
   );
+
+  async function handleSaveTemplate() {
+    if (
+      !selectedReport ||
+      (selectedReport.kind !== "a10" &&
+        selectedReport.kind !== "stock-status" &&
+        selectedReport.kind !== "near-expiry" &&
+        selectedReport.kind !== "stock-detail")
+    ) {
+      return;
+    }
+    const name = newTemplateName.trim();
+    if (!name) {
+      setSaveTemplateError("Enter a name for this template.");
+      return;
+    }
+    setSavingTemplate(true);
+    setSaveTemplateError(null);
+    try {
+      const saved = await saveReportTemplate(selectedReport.reportKey, name, reportFilters);
+      setNewTemplateName("");
+      if (selectedReport.kind === "a10") {
+        setRemoteA10Templates((prev) => [...prev, saved]);
+        setA10TemplateName(saved.name);
+      } else if (selectedReport.kind === "stock-status") {
+        setRemoteStockStatusTemplates((prev) => [...prev, saved]);
+        setStockStatusTemplateName(saved.name);
+      } else if (selectedReport.kind === "stock-detail") {
+        setRemoteStockDetailTemplates((prev) => [...prev, saved]);
+        setStockDetailTemplateName(saved.name);
+      } else {
+        setRemoteNearExpiryTemplates((prev) => [...prev, saved]);
+        setNearExpiryTemplateName(saved.name);
+      }
+    } catch (err) {
+      setSaveTemplateError(describeApiError(err));
+    } finally {
+      setSavingTemplate(false);
+    }
+  }
 
   if (selectedId !== a10TemplateResetKey) {
     setA10TemplateResetKey(selectedId);
@@ -1249,7 +1294,7 @@ export default function Dashboard() {
                     {selectedReport.title}
                   </h2>
                 </div>
-                <div className="print:hidden flex items-center gap-2">
+                <div className="print:hidden flex items-center gap-2 flex-wrap justify-end">
                   {selectedReport.kind === "a10" && (
                     <>
                       <select
@@ -1347,6 +1392,43 @@ export default function Dashboard() {
                         </span>
                       )}
                     </>
+                  )}
+                  {(selectedReport.kind === "a10" ||
+                    selectedReport.kind === "stock-status" ||
+                    selectedReport.kind === "near-expiry" ||
+                    selectedReport.kind === "stock-detail") && (
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={newTemplateName}
+                        onChange={(e) => setNewTemplateName(e.target.value)}
+                        placeholder="New template name"
+                        className="rounded-lg border px-2 py-1.5 text-xs w-36"
+                        style={{
+                          borderColor: "var(--border-hairline)",
+                          backgroundColor: "var(--surface-page)",
+                          color: "var(--text-primary)",
+                        }}
+                      />
+                      <button
+                        onClick={handleSaveTemplate}
+                        disabled={savingTemplate}
+                        title="Save the current filters as a template"
+                        className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:opacity-90 transition-all"
+                        style={{
+                          borderColor: "var(--series-1)",
+                          color: "var(--series-1)",
+                          backgroundColor: "var(--hue-teal-soft)",
+                        }}
+                      >
+                        {savingTemplate ? "Saving…" : "Save as template"}
+                      </button>
+                    </div>
+                  )}
+                  {saveTemplateError && (
+                    <span className="text-[11px]" style={{ color: "var(--status-critical)" }}>
+                      {saveTemplateError}
+                    </span>
                   )}
                   {(selectedReport.kind === "a10" ||
                     selectedReport.kind === "stock-status" ||
@@ -1498,7 +1580,7 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              {activeTemplateId !== undefined && (activeTemplateId ?? 0) <= 0 && (
+              {activeTemplateId !== undefined && (
                   <ReportFilterPanel
 
 

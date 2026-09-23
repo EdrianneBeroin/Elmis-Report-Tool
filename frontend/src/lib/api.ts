@@ -209,6 +209,19 @@ export async function fetchReportTemplates(reportKey: string): Promise<ReportTem
   }
 }
 
+export async function saveReportTemplate(
+  reportKey: string,
+  name: string,
+  filters: ReportFilters
+): Promise<ReportTemplate> {
+  const response = await apiFetch(`/api/reports/${encodeURIComponent(reportKey)}/templates`, {
+    method: "POST",
+    body: JSON.stringify({ name, filters }),
+  });
+  const data = await response.json();
+  return data.template as ReportTemplate;
+}
+
 export type ReportPeriod = { from_date: string; to_date: string };
 
 export type ReportPagination = {
