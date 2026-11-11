@@ -37,7 +37,11 @@ export async function downloadReportPdf<T>({
   orientation = "landscape",
   fontSize = 6,
   mode = "save",
+  subtitle,
+  extractedLine,
 }: {
+  subtitle?: string;
+  extractedLine?: string;
   title: string;
   fileName: string;
   groups: Array<PdfGroup<T>>;
@@ -63,7 +67,7 @@ export async function downloadReportPdf<T>({
   function drawPageHeader(fields: Array<{ label: string; value: string }>, withTitle: boolean): void {
     doc.setFontSize(8);
     doc.setFont("helvetica", "normal");
-    doc.text(`Report Extraction Date: ${extractedOn}`, 10, 12);
+    doc.text(extractedLine ?? `Report Extraction Date: ${extractedOn}`, 10, 12);
 
     let y = HEADER_TOP;
     if (withTitle) {
@@ -73,6 +77,11 @@ export async function downloadReportPdf<T>({
       doc.setFontSize(12);
       doc.setFont("helvetica", "bold");
       doc.text(title, pageWidth / 2, 44, { align: "center" });
+      if (subtitle) {
+        doc.setFontSize(8);
+        doc.setFont("helvetica", "normal");
+        doc.text(subtitle, pageWidth / 2, 50, { align: "center" });
+      }
       y = TITLE_BLOCK_TOP;
     }
 

@@ -596,3 +596,97 @@ export async function fetchStockDetailReportData(
       : null,
   };
 }
+
+export type DispenseLine = {
+  dispenseNo: string | null;
+  dispenseDate: string | null;
+  postedDate: string | null;
+  businessUnitCode: string | null;
+  businessUnitName: string | null;
+  warehouseCode: string | null;
+  warehouseName: string | null;
+  productCode: string | null;
+  productDesc: string | null;
+  productGroup: string | null;
+  uom: string | null;
+  dispenseQty: number;
+  batchNo: string | null;
+  expiryDate: string | null;
+  vvmStage: string | null;
+  salesPrice: number | string | null;
+  type: string | null;
+  description: string | null;
+  patientId: string | null;
+  patientCount: number;
+  province: string | null;
+  district: string | null;
+  llg: string | null;
+  sdp: string | null;
+  sourceDocumentNo: string | null;
+  healthFacilityType: string | null;
+  programmeCode: string | null;
+  programmeName: string | null;
+  docStatus: string | null;
+};
+
+export type DispenseData = {
+  items: DispenseLine[];
+  period: ReportPeriod | null;
+  pagination: ReportPagination | null;
+};
+
+export async function fetchDispenseReportData(
+  templateId: number | null,
+  filters?: ReportFilters,
+  page = 1,
+  perPage?: number
+): Promise<DispenseData> {
+  const params = new URLSearchParams();
+  params.set("page", String(page));
+  if (perPage) params.set("per_page", String(perPage));
+  if (templateId !== null && templateId > 0) {
+    params.set("template_id", String(templateId));
+  } else {
+    applyFilters(params, filters);
+  }
+
+  const response = await apiFetch(
+    `/api/reports/dispense/data?${params.toString()}`,
+    {},
+    REPORT_TIMEOUT_MS
+  );
+  const data = await response.json();
+  const p = data.pagination;
+
+  return {
+    items: data.items as DispenseLine[],
+    period: (data.period ?? null) as ReportPeriod | null,
+    pagination: p
+      ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages }
+      : null,
+  };
+}
+
+export type FiscalYearOption = {
+  periodId: number;
+  label: string;
+  fromDate: string;
+  toDate: string;
+  isCurrent: boolean;
+};
+
+export async function fetchFiscalYears(): Promise<FiscalYearOption[]> {
+  try {
+    const response = await apiFetch("/api/reports/dispense/fiscal-years");
+    const data = await response.json();
+    return (data.fiscal_years as Array<Record<string, unknown>>).map((y) => ({
+      periodId: y.period_id as number,
+      label: y.label as string,
+      fromDate: y.from_date as string,
+      toDate: y.to_date as string,
+      isCurrent: Boolean(y.is_current),
+    }));
+  } catch {
+    return [];
+  }
+}

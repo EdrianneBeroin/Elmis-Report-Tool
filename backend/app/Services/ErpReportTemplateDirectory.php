@@ -11,6 +11,7 @@ class ErpReportTemplateDirectory
         'current-stock-status' => 6364,
         'near-expiry' => 6287,
         'stock-detail' => 6369,
+        'dispense' => 6357,
     ];
 
     public static function formIdFor(string $reportKey): ?int

@@ -3,6 +3,7 @@
 use App\Http\Controllers\A10ReportController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CurrentStockStatusController;
+use App\Http\Controllers\DispenseReportController;
 use App\Http\Controllers\NearExpiryReportController;
 use App\Http\Controllers\PropertyTransferReportController;
 use App\Http\Controllers\ReportFilterOptionsController;
@@ -25,6 +26,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/reports/current-stock-status/data', [CurrentStockStatusController::class, 'show']);
     Route::get('/reports/near-expiry/data', [NearExpiryReportController::class, 'show']);
     Route::get('/reports/stock-detail/data', [StockDetailReportController::class, 'show']);
+    Route::get('/reports/dispense/fiscal-years', [DispenseReportController::class, 'fiscalYears']);
+    Route::get('/reports/dispense/data', [DispenseReportController::class, 'show']);
     Route::get('/reports/property-transfer/documents', [PropertyTransferReportController::class, 'index']);
     Route::get('/reports/property-transfer/{docId}', [PropertyTransferReportController::class, 'show']);
 });

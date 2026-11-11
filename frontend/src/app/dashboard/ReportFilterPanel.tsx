@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  fetchFiscalYears,
   fetchOrganizationOptions,
   fetchPeriodOptions,
   fetchProductOptions,
   fetchWarehouseOptions,
+  type FiscalYearOption,
   type OrganizationOption,
   type PeriodOption,
   type ProductOption,
@@ -16,15 +18,44 @@ import {
 export function ReportFilterPanel({
   showPeriod,
   showDateRange = false,
+  showFiscalYear = false,
   filters,
   onChange,
 }: {
   showPeriod: boolean;
   showDateRange?: boolean;
+  showFiscalYear?: boolean;
   filters: ReportFilters;
   onChange: (next: ReportFilters) => void;
 }) {
   const [periods, setPeriods] = useState<PeriodOption[]>([]);
+  const [fiscalYears, setFiscalYears] = useState<FiscalYearOption[]>([]);
+  const filtersRef = useRef(filters);
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    filtersRef.current = filters;
+    onChangeRef.current = onChange;
+  });
+
+  useEffect(() => {
+    if (!showFiscalYear) return;
+    let cancelled = false;
+    fetchFiscalYears().then((years) => {
+      if (cancelled) return;
+      setFiscalYears(years);
+      const current = filtersRef.current;
+      const defaultYear = years.find((y) => y.isCurrent);
+      if (defaultYear && !current.fromDate && !current.toDate) {
+        onChangeRef.current({ ...current, fromDate: defaultYear.fromDate, toDate: defaultYear.toDate });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showFiscalYear]);
+
+  const selectedFiscalYear =
+    fiscalYears.find((y) => y.fromDate === filters.fromDate && y.toDate === filters.toDate)?.periodId ?? "";
 
   useEffect(() => {
     if (!showPeriod) return;
@@ -78,6 +109,34 @@ export function ReportFilterPanel({
             {periods.map((p) => (
               <option key={`${p.periodId}:${p.monthId}`} value={`${p.periodId}:${p.monthId}`}>
                 {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {showFiscalYear && (
+        <label className="flex flex-col gap-1">
+          <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+            Fiscal year
+          </span>
+          <select
+            value={selectedFiscalYear}
+            onChange={(e) => {
+              const year = fiscalYears.find((y) => String(y.periodId) === e.target.value);
+              if (year) onChange({ ...filters, fromDate: year.fromDate, toDate: year.toDate });
+            }}
+            className="rounded-lg border px-2.5 py-1.5 text-xs"
+            style={{
+              borderColor: "var(--border-hairline)",
+              backgroundColor: "var(--surface-1)",
+              color: "var(--text-primary)",
+            }}
+          >
+            <option value="">Custom</option>
+            {fiscalYears.map((y) => (
+              <option key={y.periodId} value={y.periodId}>
+                {y.label}
               </option>
             ))}
           </select>
