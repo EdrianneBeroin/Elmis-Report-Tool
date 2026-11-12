@@ -13,7 +13,7 @@ Next.js frontend and a Laravel backend.
 ```
 cd backend
 composer install
-cp .env.example .env   # fill in ERP_DB_* / ERP_TENANT_ID with the same values as Elmis-V3/.env
+cp .env.example .env   # fill in ERP_TENANT_ID, ERP_DB_*, ERP_METADATA_DB_* and ERP_REPORT_DB_* (ask the team for the values; never commit .env)
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate
@@ -24,6 +24,7 @@ php artisan serve --port=8001
 
 ```
 cd frontend
+cp .env.example .env.local   # NEXT_PUBLIC_API_URL must point at the backend
 npm install
 npm run dev -- --port 3000
 ```
