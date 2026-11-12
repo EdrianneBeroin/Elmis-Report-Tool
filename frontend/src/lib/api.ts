@@ -667,6 +667,53 @@ export async function fetchDispenseReportData(
   };
 }
 
+export type TabularVariant =
+  | "pending-receive"
+  | "receive-status"
+  | "in-transit"
+  | "requisition-summary";
+
+export type TabularRow = Record<string, string | number | null>;
+
+export type TabularData = {
+  items: TabularRow[];
+  period: ReportPeriod | null;
+  pagination: ReportPagination | null;
+};
+
+export async function fetchTabularReportData(
+  variant: TabularVariant,
+  templateId: number | null,
+  filters?: ReportFilters,
+  page = 1,
+  perPage?: number
+): Promise<TabularData> {
+  const params = new URLSearchParams();
+  params.set("page", String(page));
+  if (perPage) params.set("per_page", String(perPage));
+  if (templateId !== null && templateId > 0) {
+    params.set("template_id", String(templateId));
+  } else {
+    applyFilters(params, filters);
+  }
+
+  const response = await apiFetch(
+    `/api/reports/${variant}/data?${params.toString()}`,
+    {},
+    REPORT_TIMEOUT_MS
+  );
+  const data = await response.json();
+  const p = data.pagination;
+
+  return {
+    items: data.items as TabularRow[],
+    period: (data.period ?? null) as ReportPeriod | null,
+    pagination: p
+      ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages }
+      : null,
+  };
+}
+
 export type FiscalYearOption = {
   periodId: number;
   label: string;

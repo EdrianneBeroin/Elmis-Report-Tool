@@ -12,6 +12,10 @@ class ErpReportTemplateDirectory
         'near-expiry' => 6287,
         'stock-detail' => 6369,
         'dispense' => 6357,
+        'pending-receive' => 6309,
+        'receive-status' => 9039,
+        'in-transit' => 6373,
+        'requisition-summary' => 6303,
     ];
 
     public static function formIdFor(string $reportKey): ?int

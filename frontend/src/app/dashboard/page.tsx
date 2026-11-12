@@ -22,6 +22,7 @@ import { ReportPager } from "./ReportPager";
 import { NoRecordsDialog } from "./NoRecordsDialog";
 import { NearExpiryReport } from "./NearExpiryReport";
 import { DispenseReport } from "./DispenseReport";
+import { TabularReport } from "./TabularReport";
 import { StockDetailReport } from "./StockDetailReport";
 import { downloadReportPdf } from "./reportPdf";
 
@@ -316,13 +317,35 @@ type DispenseReportEntry = {
   reportKey: string;
 };
 
+type ReceiveReportEntry = {
+  kind: "pending-receive" | "receive-status" | "in-transit" | "requisition-summary";
+  id: string;
+  title: string;
+  type: string;
+  facility: string;
+  period: string;
+  submittedBy: string;
+  submittedOn: string;
+  reportKey: "pending-receive" | "receive-status" | "in-transit" | "requisition-summary";
+};
+
+function isReceiveKind(kind: string | undefined): kind is ReceiveReportEntry["kind"] {
+  return (
+    kind === "pending-receive" ||
+    kind === "receive-status" ||
+    kind === "in-transit" ||
+    kind === "requisition-summary"
+  );
+}
+
 type PoolReport =
   | A10Report
   | StockStatusReport
   | PtrReportEntry
   | NearExpiryReportEntry
   | StockDetailReportEntry
-  | DispenseReportEntry;
+  | DispenseReportEntry
+  | ReceiveReportEntry;
 
 const STOCK_STATUS_HEADER: Array<{ label: string; key: keyof StockStatusLineItem }> = [
   { label: "Region", key: "provinceEng" },
@@ -513,6 +536,50 @@ const REPORTS: PoolReport[] = [
     submittedBy: "System",
     submittedOn: "2026-08-01",
     reportKey: "dispense",
+  },
+  {
+    kind: "in-transit",
+    id: "RPT-ITC-001",
+    title: "In-Transit Commodity Detail Report",
+    type: "In-Transit Commodity Detail",
+    facility: "DOH Central Warehouse",
+    period: "Current",
+    submittedBy: "System",
+    submittedOn: "2026-11-13",
+    reportKey: "in-transit",
+  },
+  {
+    kind: "requisition-summary",
+    id: "RPT-REQ-001",
+    title: "Requisition Summary Report",
+    type: "Requisition Summary",
+    facility: "DOH Central Warehouse",
+    period: "Current",
+    submittedBy: "System",
+    submittedOn: "2026-11-13",
+    reportKey: "requisition-summary",
+  },
+  {
+    kind: "pending-receive",
+    id: "RPT-RCV-001",
+    title: "Commodity Receive Status",
+    type: "Commodity Receive Status",
+    facility: "DOH Central Warehouse",
+    period: "Current",
+    submittedBy: "System",
+    submittedOn: "2026-11-12",
+    reportKey: "pending-receive",
+  },
+  {
+    kind: "receive-status",
+    id: "RPT-RCV-002",
+    title: "Commodity Receive Status Detailed Report",
+    type: "Commodity Receive Status (Detailed)",
+    facility: "DOH Central Warehouse",
+    period: "Current",
+    submittedBy: "System",
+    submittedOn: "2026-11-12",
+    reportKey: "receive-status",
   },
   {
     kind: "ptr",
@@ -773,6 +840,10 @@ const REPORT_HUE: Record<string, { base: string; soft: string }> = {
   "near-expiry": { base: "var(--hue-amber)", soft: "var(--hue-amber-soft)" },
   "stock-detail": { base: "var(--hue-sky)", soft: "var(--hue-sky-soft)" },
   dispense: { base: "var(--hue-violet)", soft: "var(--hue-violet-soft)" },
+  "pending-receive": { base: "var(--hue-teal)", soft: "var(--hue-teal-soft)" },
+  "receive-status": { base: "var(--hue-sky)", soft: "var(--hue-sky-soft)" },
+  "in-transit": { base: "var(--hue-amber)", soft: "var(--hue-amber-soft)" },
+  "requisition-summary": { base: "var(--hue-rose)", soft: "var(--hue-rose-soft)" },
   ptr: { base: "var(--hue-rose)", soft: "var(--hue-rose-soft)" },
 };
 
@@ -795,6 +866,7 @@ export default function Dashboard() {
   const [nearExpiryPage, setNearExpiryPage] = useState(1);
   const [stockDetailPage, setStockDetailPage] = useState(1);
   const [dispensePage, setDispensePage] = useState(1);
+  const [receivePage, setReceivePage] = useState(1);
 
 
 
@@ -803,6 +875,7 @@ export default function Dashboard() {
   const [nearExpiryRun, setNearExpiryRun] = useState<RunScope | null>(null);
   const [stockDetailRun, setStockDetailRun] = useState<RunScope | null>(null);
   const [dispenseRun, setDispenseRun] = useState<RunScope | null>(null);
+  const [receiveRun, setReceiveRun] = useState<RunScope | null>(null);
   const [scopeError, setScopeError] = useState<string | null>(null);
   const [a10TemplateName, setA10TemplateName] = useState<string>("--None--");
   const [a10TemplateResetKey, setA10TemplateResetKey] = useState<string>(REPORTS[0].id);
@@ -815,6 +888,10 @@ export default function Dashboard() {
   ]);
   const [dispenseTemplateName, setDispenseTemplateName] = useState<string>("--None--");
   const [remoteDispenseTemplates, setRemoteDispenseTemplates] = useState<ReportTemplate[]>([
+    { id: -1, name: "--None--", filters: {} },
+  ]);
+  const [receiveTemplateName, setReceiveTemplateName] = useState<string>("--None--");
+  const [remoteReceiveTemplates, setRemoteReceiveTemplates] = useState<ReportTemplate[]>([
     { id: -1, name: "--None--", filters: {} },
   ]);
   const [nearExpiryTemplateName, setNearExpiryTemplateName] = useState<string>("--None--");
@@ -896,7 +973,11 @@ export default function Dashboard() {
         selectedReport.kind !== "stock-status" &&
         selectedReport.kind !== "near-expiry" &&
         selectedReport.kind !== "stock-detail" &&
-        selectedReport.kind !== "dispense")
+        selectedReport.kind !== "dispense" &&
+        selectedReport.kind !== "pending-receive" &&
+        selectedReport.kind !== "receive-status" &&
+        selectedReport.kind !== "in-transit" &&
+        selectedReport.kind !== "requisition-summary")
     ) {
       return;
     }
@@ -922,6 +1003,9 @@ export default function Dashboard() {
       } else if (selectedReport.kind === "dispense") {
         setRemoteDispenseTemplates((prev) => [...prev, saved]);
         setDispenseTemplateName(saved.name);
+      } else if (isReceiveKind(selectedReport.kind)) {
+        setRemoteReceiveTemplates((prev) => [...prev, saved]);
+        setReceiveTemplateName(saved.name);
       } else {
         setRemoteNearExpiryTemplates((prev) => [...prev, saved]);
         setNearExpiryTemplateName(saved.name);
@@ -945,6 +1029,9 @@ export default function Dashboard() {
     setStockDetailRun(null);
     setDispenseRun(null);
     setDispensePage(1);
+    setReceiveRun(null);
+    setReceivePage(1);
+    setReceiveTemplateName("--None--");
     setScopeError(null);
     setStockDetailTemplateName("--None--");
     setDispenseTemplateName("--None--");
@@ -1081,6 +1168,22 @@ export default function Dashboard() {
     };
   }, [selectedReport]);
 
+  useEffect(() => {
+    if (!isReceiveKind(selectedReport?.kind)) return;
+    let cancelled = false;
+    fetchReportTemplates(selectedReport!.reportKey).then((templates) => {
+      if (!cancelled) setRemoteReceiveTemplates(templates);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedReport]);
+
+  const remoteReceiveTemplateId = useMemo(
+    () => remoteReceiveTemplates.find((t) => t.name === receiveTemplateName)?.id ?? null,
+    [remoteReceiveTemplates, receiveTemplateName]
+  );
+
   const remoteDispenseTemplateId = useMemo(
     () => remoteDispenseTemplates.find((t) => t.name === dispenseTemplateName)?.id ?? null,
     [remoteDispenseTemplates, dispenseTemplateName]
@@ -1113,6 +1216,11 @@ export default function Dashboard() {
         return remoteStockDetailTemplateId;
       case "dispense":
         return remoteDispenseTemplateId;
+      case "pending-receive":
+      case "receive-status":
+      case "in-transit":
+      case "requisition-summary":
+        return remoteReceiveTemplateId;
       default:
         return undefined;
     }
@@ -1123,6 +1231,7 @@ export default function Dashboard() {
     remoteNearExpiryTemplateId,
     remoteStockDetailTemplateId,
     remoteDispenseTemplateId,
+    remoteReceiveTemplateId,
   ]);
 
   const [liveStockStatusItems, setLiveStockStatusItems] = useState<StockStatusLineItem[] | null>(null);
@@ -1423,6 +1532,24 @@ export default function Dashboard() {
                       ))}
                     </select>
                   )}
+                  {isReceiveKind(selectedReport.kind) && (
+                    <select
+                      value={receiveTemplateName}
+                      onChange={(e) => setReceiveTemplateName(e.target.value)}
+                      className="rounded-lg border px-2.5 py-1.5 text-xs max-w-[280px]"
+                      style={{
+                        borderColor: "var(--border-hairline)",
+                        backgroundColor: "var(--surface-page)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      {remoteReceiveTemplates.map((t) => (
+                        <option key={t.id} value={t.name}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   {selectedReport.kind === "near-expiry" && (
                     <select
                       value={nearExpiryTemplateName}
@@ -1473,7 +1600,8 @@ export default function Dashboard() {
                     selectedReport.kind === "stock-status" ||
                     selectedReport.kind === "near-expiry" ||
                     selectedReport.kind === "stock-detail" ||
-                    selectedReport.kind === "dispense") && (
+                    selectedReport.kind === "dispense" ||
+                    isReceiveKind(selectedReport.kind)) && (
                     <div className="flex items-center gap-1">
                       <input
                         type="text"
@@ -1511,7 +1639,8 @@ export default function Dashboard() {
                     selectedReport.kind === "stock-status" ||
                     selectedReport.kind === "near-expiry" ||
                     selectedReport.kind === "stock-detail" ||
-                    selectedReport.kind === "dispense") && (
+                    selectedReport.kind === "dispense" ||
+                    isReceiveKind(selectedReport.kind)) && (
                     <button
                       onClick={() => {
 
@@ -1565,6 +1694,14 @@ export default function Dashboard() {
                           setDispensePage(1);
                           setDispenseRun({
                             templateId: remoteDispenseTemplateId,
+                            filters: reportFilters,
+                            dateFrom: null,
+                            dateTo: null,
+                          });
+                        } else if (isReceiveKind(selectedReport.kind)) {
+                          setReceivePage(1);
+                          setReceiveRun({
+                            templateId: remoteReceiveTemplateId,
                             filters: reportFilters,
                             dateFrom: null,
                             dateTo: null,
@@ -1671,8 +1808,12 @@ export default function Dashboard() {
 
 
                     showPeriod={selectedReport.kind !== "stock-status"}
-                    showDateRange={selectedReport.kind === "stock-detail" || selectedReport.kind === "dispense"}
-                    showFiscalYear={selectedReport.kind === "dispense"}
+                    showDateRange={
+                      selectedReport.kind === "stock-detail" ||
+                      selectedReport.kind === "dispense" ||
+                      isReceiveKind(selectedReport.kind)
+                    }
+                    showFiscalYear={selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind)}
                     filters={reportFilters}
                     onChange={(next) => {
                       setReportFilters(next);
@@ -1854,6 +1995,13 @@ export default function Dashboard() {
                   run={dispenseRun}
                   page={dispensePage}
                   onPageChange={setDispensePage}
+                />
+              ) : isReceiveKind(selectedReport.kind) ? (
+                <TabularReport
+                  variant={selectedReport.kind}
+                  run={receiveRun}
+                  page={receivePage}
+                  onPageChange={setReceivePage}
                 />
               ) : selectedReport.kind === "near-expiry" ? (
                 <NearExpiryReport
