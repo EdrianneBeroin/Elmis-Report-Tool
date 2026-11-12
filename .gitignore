@@ -21,3 +21,8 @@ vendor/
 # Scratch artifacts
 login-page-*.png
 login-page-report.json
+
+/.*/
+!/.github/
+/frontend/*.md
+!/frontend/README.md
