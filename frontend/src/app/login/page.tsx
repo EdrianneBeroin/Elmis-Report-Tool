@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ApiValidationError, describeApiError, login } from "@/lib/api";
@@ -14,6 +14,14 @@ function readRememberedEmail(): string | null {
 
     return null;
   }
+}
+
+function subscribeToNothing(): () => void {
+  return () => {};
+}
+
+function readNothing(): null {
+  return null;
 }
 
 function writeRememberedEmail(email: string | null): void {
@@ -30,21 +38,17 @@ function writeRememberedEmail(email: string | null): void {
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const remembered = useSyncExternalStore(subscribeToNothing, readRememberedEmail, readNothing);
+  const [emailDraft, setEmail] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(false);
+  const [rememberDraft, setRemember] = useState<boolean | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    const saved = readRememberedEmail();
-    if (saved === null) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrating from storage, which is only readable after mount
-    setEmail(saved);
-    setRemember(true);
-  }, []);
+  const email = emailDraft ?? remembered ?? "";
+  const remember = rememberDraft ?? remembered !== null;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();

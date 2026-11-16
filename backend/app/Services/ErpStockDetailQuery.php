@@ -218,19 +218,6 @@ class ErpStockDetailQuery
 
 
 		
-	--SELECT *
-	--INTO #TempWarehouse
-	--FROM
-	--(	
-	--	SELECT   0 AS 'TenantId', 0 AS 'WarehouseId', '' AS 'WarehouseCode', '' AS 'WarehouseName',0 AS 'BusinessUnitId',0 AS 'WarehouseType'
-	--	UNION ALL
-	--	SELECT A.TenantId, A.[WarehouseId], A.[WarehouseCode], A.[WarehouseName],A.BusinessUnitId,A.[WarehouseType]
-	--	FROM [inventory].[Warehouse] A WITH (NOLOCK)
-	--	WHERE A.TenantId = @TenantId
-	--		AND A.[IsQuarantine] = 0
-	--) X
-	--CREATE UNIQUE CLUSTERED INDEX idx_uc_warehouseid            
-	--ON #TempWarehouse(TenantId,WarehouseId)
 
 	SELECT *
 	INTO #TempRack
@@ -294,22 +281,6 @@ class ErpStockDetailQuery
 	CREATE NONCLUSTERED INDEX idx_uc_againstid            
 	ON #TempAgainst(AgainstId,TenantId)
 
-	--SELECT *
-	--INTO #TempUser
-	--FROM
-	--(	
-	--	SELECT  0 AS 'UserId', '' AS 'DisplayName', '' AS 'FullName' , NULL AS 'Signature'
-	--	UNION ALL
-	--	SELECT A.UserId,B.DisplayName,A.FullName,A.[Signature]
-	--	FROM [admin].[User]  A WITH (NOLOCK)	
-	--	INNER JOIN [admin].[UserProfile] B WITH (NOLOCK)
-	--		ON A.TenantId = @TenantId 
-	--			AND A.TenantId = B.TenantId
-	--			AND A.UserId = B.UserId
-	--			AND B.CurrentProfile = 1
-	--) X
-	--CREATE UNIQUE CLUSTERED INDEX idx_uc_userid          
-	--ON #TempUser(UserId) 
 
 	SELECT *
 	INTO #TempProgramme
@@ -320,7 +291,6 @@ class ErpStockDetailQuery
 		SELECT DonorId AS 'ProgrammeId', [DonorCode] + ' [' + [Description] +']' AS 'Programme', [Description] AS 'ProgrammeDesc', DonorCode AS 'ProgrammeCode'
 		FROM [purchase].[Donor] WITH (NOLOCK)
 		WHERE TenantId  = @TenantId
-			--AND DocType = 1280
 	)A
 	CREATE NONCLUSTERED INDEX idx_nc_programmeId         
 	ON #TempProgramme(ProgrammeId) 
@@ -474,7 +444,6 @@ class ErpStockDetailQuery
 			,OH.SDPNpl AS 'SDP_NP'
 			,D.BusinessUnitId 'PostOrgId'
 			,ISNULL(@FromDate,'1753-01-01') AS 'PostDate'
-			--,ISNULL(MM.StartDate,'1753-01-01') AS 'PostDate'
 			,A.OrgId
 			,ISNULL(MIN(MM.StartDate),MIN(M.[StartDate])) AS 'StartDate'
 			,ISNULL(MAX(MM.EndDate),MAX(M.[EndDate])) AS 'EndDate'
@@ -506,16 +475,14 @@ class ErpStockDetailQuery
 			ON  A.TenantId = @TenantId
 			AND A.WarehouseId IN (SELECT CASE WHEN  TH.WarehouseId = 0 THEN A.WarehouseId ELSE TH.WarehouseId END FROM #TempWarehouseIds TH)
 			AND A.ProductId IN (SELECT CASE WHEN  TH.ProductId = 0 THEN A.ProductId ELSE  TH.ProductId END FROM #TempProductIds TH)
-			-- AND A.PeriodId =CASE WHEN (@PeriodId = 0) THEN A.PeriodId ELSE @PeriodId END
 			AND B.TenantId = A.TenantId
 			AND B.ProductId = A.ProductId 
 			AND B.AllowInventory = 1
 			AND A.Qty > 0
-		--AND CAST(A.PostDate AS DATE) >  '1753-01-01'
 			AND A.PostDate < @FromDate
 			AND B.IsSerial = 0
 			AND A.WarehouseId <> 0
-			AND A.DocType NOT IN ( 1266,1269) --Online Data
+			AND A.DocType NOT IN ( 1266,1269)
 		INNER JOIN [system].[Module] C WITH (NOLOCK)
 			ON C.TenantId = A.TenantId
 			AND C.FormId = A.DocType
@@ -536,7 +503,6 @@ class ErpStockDetailQuery
 		LEFT JOIN [common].[TransactionHeader] TH WITH (NOLOCK)
 			ON  A.TenantId = TH.TenantId 
 			AND A.OrgId = TH.OrgId
-			--AND TH.DocType IN (1045)
 			AND A.DocId = TH.DocId
 		LEFT JOIN [admin].[FinancialPeriod] M  WITH(NOLOCK)
 			ON A.TenantId = M.TenantId
@@ -648,7 +614,6 @@ class ErpStockDetailQuery
 			,OH.SDPNpl AS 'SDP_NP'
 			,D.BusinessUnitId 'PostOrgId'
 			,ISNULL(@FromDate,'1753-01-01') AS 'PostDate'
-			--,ISNULL(MM.StartDate,'1753-01-01') AS 'PostDate'
 			,A.OrgId
 			,ISNULL(MIN(MM.StartDate),MIN(M.[StartDate])) AS 'StartDate'
 			,ISNULL(MAX(MM.EndDate),MAX(M.[EndDate])) AS 'EndDate'
@@ -680,7 +645,6 @@ class ErpStockDetailQuery
 			ON  A.TenantId = @TenantId
 			AND A.WarehouseId IN (SELECT CASE WHEN  TH.WarehouseId = 0 THEN A.WarehouseId ELSE TH.WarehouseId END FROM #TempWarehouseIds TH)
 			AND A.ProductId IN (SELECT CASE WHEN  TH.ProductId = 0 THEN A.ProductId ELSE  TH.ProductId END FROM #TempProductIds TH)
-		--	AND A.PeriodId =CASE WHEN (@PeriodId = 0) THEN A.PeriodId ELSE @PeriodId END  
 			AND A.TenantId =@TenantId
 			AND B.TenantId = A.TenantId
 			AND B.ProductId = A.ProductId 
@@ -690,7 +654,7 @@ class ErpStockDetailQuery
 			AND A.PostDate < @FromDate
 			AND B.IsSerial = 0
 			AND A.WarehouseId <> 0
-			AND A.DocType NOT IN ( 1266,1269) --Online Data
+			AND A.DocType NOT IN ( 1266,1269)
 		INNER JOIN [system].[Module] C WITH (NOLOCK)
 			ON C.TenantId = A.TenantId
 			AND C.FormId = A.DocType
@@ -711,13 +675,12 @@ class ErpStockDetailQuery
 		LEFT JOIN [common].[TransactionHeader] TH WITH (NOLOCK)
 			ON  A.TenantId = TH.TenantId 
 			AND A.OrgId = TH.OrgId
-			--AND TH.DocType IN (1045)
 			AND A.DocId = TH.DocId
-		LEFT JOIN [admin].[FinancialPeriod] M WITH(NOLOCK) -- n financial period
+		LEFT JOIN [admin].[FinancialPeriod] M WITH(NOLOCK)
 			ON A.TenantId = M.TenantId
 			AND A.OrgId = M.OrgId
 			AND A.PeriodId = M.PeriodId
-		LEFT JOIN [admin].[FinancialPeriod] MM WITH(NOLOCK) -- n + 1 financial period
+		LEFT JOIN [admin].[FinancialPeriod] MM WITH(NOLOCK)
 			ON MM.TenantId = M.TenantId
 			AND MM.OrgId = M.OrgId
 			AND CAST(MM.StartDate AS DATE) = CAST(M.EndDate AS DATE)
@@ -928,9 +891,7 @@ class ErpStockDetailQuery
 		ON A.TenantId = @TenantId
 			AND A.WarehouseId IN (SELECT CASE WHEN  TH.WarehouseId = 0 THEN A.WarehouseId ELSE TH.WarehouseId END FROM #TempWarehouseIds TH)
 			AND A.ProductId IN (SELECT CASE WHEN  TH.ProductId = 0 THEN A.ProductId ELSE  TH.ProductId END FROM #TempProductIds TH)
-			--AND A.OrgId = @OrgId
 			AND B.TenantId = @TenantId
-			--AND B.OrgId = @OrgId
 			AND B.ProductId = A.ProductId 
 			AND B.AllowInventory = 1
 	INNER JOIN inventory.Warehouse D WITH (NOLOCK)
@@ -945,9 +906,6 @@ class ErpStockDetailQuery
 	INNER JOIN #TempListValue K
 		ON B.ReportingUOMId = K.ListValueId 
 			AND K.ListId = 88
-	--INNER JOIN [system].[UOM] AB
-	--	ON B.TenantId = AB.TenantId
-	--	AND B.LengthUom = AB.UnitId 
 	INNER JOIN [org].[Organization] G WITH (NOLOCK)
 		ON B.TenantId = G.TenantId
 		AND A.PostOrgId = G.OrgId
@@ -984,7 +942,6 @@ class ErpStockDetailQuery
 		,B.ConvertionRate
 		,ISNULL(A.[BatchNo],'N/A')
 		,ISNULL(A.[LotNo],'N/A')
-		--,A.[Stock Value] 
 		,A.ExpiryDate
 		,B.ManufactureProductCode
 		,B.[ShelfLife] 
@@ -998,7 +955,6 @@ class ErpStockDetailQuery
 		,A.[SDP]
 		,A.TenantId
 		,A.OrgId
-		--,A.Qty
 		,A.[RackId]
 		,HF.ListValue 
 		,S.SbuCategoryId
@@ -1212,11 +1168,9 @@ class ErpStockDetailQuery
 				AND A.[PostDate] >= @FromDate
 				AND A.[PostDate] <= @ToDate
 				AND A.TenantId =B.TenantId
-				--AND A.[OrgId] = B.OrgId
 				AND B.ProductId = A.ProductId 
 				AND A.Qty > 0
-				AND A.DocType NOT IN ( 1266,1269, 1270) --Online Data
-				--AND B.IsSerial = 0
+				AND A.DocType NOT IN ( 1266,1269, 1270)
 				AND A.WarehouseId <> 0
 				AND B.AllowInventory = 1
 				AND B.[DocStatus] = 3
@@ -1258,8 +1212,6 @@ class ErpStockDetailQuery
 				AND A.DocType = T.FormId
 				AND A.DocId = T.TranId
 				AND T.ActionType = 'Release'
-		--LEFT JOIN #TempUser U
-		--	ON T.UserId = U.UserId
 		LEFT OUTER JOIN [common].[TransactionHeader] TH WITH (NOLOCK)
 				ON  A.TenantId = TH.TenantId 
 					AND A.OrgId = TH.OrgId
@@ -1359,7 +1311,6 @@ class ErpStockDetailQuery
 			,D.[WarehouseName]
 			,A.[UnitCost]
 			,B.[InboundCostingMethod]
-			--,A.[ExpiryDate]
 			,A.AgainstType
 			,L.AgainstName
 			,M.[Description]
@@ -1377,7 +1328,6 @@ class ErpStockDetailQuery
 			,A.[BatchNo]
 			,A.LotNo
 			,A.ExpiryDate
-			--,A.[SeqId]
 			,A.[RackId]
 			,HF.ListValue
 			,S.SbuCategoryId
@@ -1385,7 +1335,6 @@ class ErpStockDetailQuery
 			,B.[WarningLevel] 
 			,B.[MaximimLevel] 
 			,B.[ROLevel]
-			--,U.DisplayName
 			,A.[ProgrammeId]
 			,ISNULL(TH.[DonorId], 0)
 			,H.ListValue
@@ -1528,12 +1477,10 @@ class ErpStockDetailQuery
 				AND A.[PostDate] >= @FromDate
 				AND A.[PostDate] <= @ToDate
 				AND A.TenantId = B.TenantId 
-				--AND A.[OrgId] = B.[OrgId]
 				AND B.ProductId = A.ProductId 
 				AND B.AllowInventory = 1
 				AND A.Qty < 0
-				AND A.DocType NOT IN ( 1266,1269,1045) --Online Data
-				--AND B.IsSerial = 0
+				AND A.DocType NOT IN ( 1266,1269,1045)
 				AND A.WarehouseId <> 0
 				AND B.[DocStatus] = 3
 				AND A.RackTransferId = 0
@@ -1574,8 +1521,6 @@ class ErpStockDetailQuery
 				AND A.DocType = T.FormId
 				AND A.DocId = T.TranId
 				AND T.ActionType = 'Release'
-		--LEFT JOIN #TempUser U
-		--	ON T.UserId = U.UserId
 		LEFT OUTER JOIN [common].[TransactionHeader] TH WITH (NOLOCK)
 				ON  A.TenantId = TH.TenantId 
 					AND A.OrgId = TH.OrgId
@@ -1730,7 +1675,6 @@ class ErpStockDetailQuery
 				,B.[WarningLevel] 
 				,B.[MaximimLevel] 
 				,B.[ROLevel] 
-				--,U.DisplayName
 				,A.[ProgrammeId]
 				,ISNULL(TH.[DonorId], 0)
 				,TH.PatientDetail
@@ -1762,10 +1706,8 @@ class ErpStockDetailQuery
 
 			UNION ALL
 			
-			--BIN TRANSFER--
 
 				SELECT A.TenantId
-			--,A.DocId
 			,CASE WHEN A.RackTransferId <> 0 THEN   A.RackTransferId ELSE A.DocId END AS 'DocId'
 			,CASE WHEN A.RackTransferId <> 0 THEN  1063 ELSE A.DocType END AS 'DocTypeId'
 			,CASE WHEN ISNULL(TH.ProcessId, 0) = 123 THEN 'Return Shipment' WHEN A.RackTransferId <> 0 THEN 'Bin Transfer'
@@ -1877,11 +1819,9 @@ class ErpStockDetailQuery
 				AND A.[PostDate] >= @FromDate
 				AND A.[PostDate] <= @ToDate
 				AND A.TenantId =B.TenantId
-				--AND A.[OrgId] = B.OrgId
 				AND B.ProductId = A.ProductId 
 				AND A.Qty > 0
-				AND A.DocType NOT IN ( 1266,1269, 1270) --Online Data
-				--AND B.IsSerial = 0
+				AND A.DocType NOT IN ( 1266,1269, 1270)
 				AND A.WarehouseId <> 0
 				AND B.AllowInventory = 1
 				AND B.[DocStatus] = 3
@@ -1923,8 +1863,6 @@ class ErpStockDetailQuery
 				AND A.DocType = T.FormId
 				AND A.DocId = T.TranId
 				AND T.ActionType = 'Release'
-		--LEFT JOIN #TempUser U
-		--	ON T.UserId = U.UserId
 		LEFT OUTER JOIN [common].[TransactionHeader] TH WITH (NOLOCK)
 				ON  A.TenantId = TH.TenantId 
 					AND A.OrgId = TH.OrgId
@@ -2017,7 +1955,6 @@ class ErpStockDetailQuery
 			,ORGH.[OrgCode]
 			,ORGH.[OrgNpl]
 			,ORGH.[OrgEng]
-			--,A.DocDate
 			,RT.CreatedDate
 			,A.ProductId
 			,B.ProductCode
@@ -2027,14 +1964,11 @@ class ErpStockDetailQuery
 			,D.[WarehouseName]
 			,A.[UnitCost]
 			,B.[InboundCostingMethod]
-			--,A.[ExpiryDate]
 			,A.AgainstType
 			,L.AgainstName
 			,M.[Description]
 			,M.StartDate
 			,M.EndDate
-			--,A.PostDate
-			--,A.CreatedDate
 			,TH.[Subject]
 			,TD.SubTotal
 			,TD.IndirectCost
@@ -2045,7 +1979,6 @@ class ErpStockDetailQuery
 			,A.[BatchNo]
 			,A.LotNo
 			,A.ExpiryDate
-			--,A.[SeqId]
 			,A.[RackId]
 			,HF.ListValue
 			,S.SbuCategoryId
@@ -2053,7 +1986,6 @@ class ErpStockDetailQuery
 			,B.[WarningLevel] 
 			,B.[MaximimLevel] 
 			,B.[ROLevel]
-			--,U.DisplayName
 			,A.[ProgrammeId]
 			,ISNULL(TH.[DonorId], 0)
 			,H.ListValue
@@ -2087,7 +2019,6 @@ class ErpStockDetailQuery
 		UNION ALL
 
 		SELECT  A.[TenantId]
-			--,A.DocId
 			,CASE WHEN A.RackTransferId <> 0 THEN   A.RackTransferId ELSE A.DocId END AS 'DocId'
 			,CASE WHEN A.RackTransferId <> 0 THEN  1063 ELSE A.DocType END AS 'DocTypeId'
 			,CASE WHEN ISNULL(TH.ProcessId, 0) = 123 THEN 'Return Shipment' WHEN A.RackTransferId <> 0 THEN 'Bin Transfer'
@@ -2203,12 +2134,10 @@ class ErpStockDetailQuery
 				AND A.[PostDate] >= @FromDate
 				AND A.[PostDate] <= @ToDate
 				AND A.TenantId = B.TenantId 
-				--AND A.[OrgId] = B.[OrgId]
 				AND B.ProductId = A.ProductId 
 				AND B.AllowInventory = 1
 				AND A.Qty < 0
-				AND A.DocType NOT IN ( 1266,1269) --Online Data
-				--AND B.IsSerial = 0
+				AND A.DocType NOT IN ( 1266,1269)
 				AND A.WarehouseId <> 0
 				AND B.[DocStatus] = 3
 				AND A.RackTransferId <> 0
@@ -2249,8 +2178,6 @@ class ErpStockDetailQuery
 				AND A.DocType = T.FormId
 				AND A.DocId = T.TranId
 				AND T.ActionType = 'Release'
-		--LEFT JOIN #TempUser U
-		--	ON T.UserId = U.UserId
 		LEFT OUTER JOIN [common].[TransactionHeader] TH WITH (NOLOCK)
 				ON  A.TenantId = TH.TenantId 
 					AND A.OrgId = TH.OrgId
@@ -2376,7 +2303,6 @@ class ErpStockDetailQuery
 				,ORGH.[OrgCode]
 				,ORGH.[OrgNpl]
 				,ORGH.[OrgEng]
-				--,A.DocDate
 				,A.CreatedDate
 				,A.ProductId
 				,B.ProductCode
@@ -2392,7 +2318,6 @@ class ErpStockDetailQuery
 				,M.[Description]
 				,M.StartDate
 				,M.EndDate
-				--,A.PostDate
 				,RT.CreatedDate
 				,B.UOMId
 				,J.ListValue
@@ -2408,7 +2333,6 @@ class ErpStockDetailQuery
 				,B.[WarningLevel] 
 				,B.[MaximimLevel] 
 				,B.[ROLevel] 
-				--,U.DisplayName
 				,A.[ProgrammeId]
 				,ISNULL(TH.[DonorId], 0)
 				,TH.PatientDetail
@@ -2590,7 +2514,6 @@ SQL;
 			,Y.HealthFacilityType AS 'HealthFacilityType'
 			,Y.SbuCategoryId
 			,Y.SbuCategory
-			--,Y.Programme
 			,Y.ProgrammeCode
 			,Y.ProgrammeName
 			,Y.DonorId
@@ -2672,7 +2595,6 @@ SQL;
 					,X.SbuCategoryId
 					,X.SbuCategory
 					,X.[ProgrammeId]
-					--,Z.Programme
 					,Z.ProgrammeCode
 					,Z.ProgrammeDesc AS 'ProgrammeName'
 					,X.[DonorId] AS 'DonorId'
@@ -2763,7 +2685,6 @@ SQL;
 					,X.SbuCategoryId
 					,X.SbuCategory
 					,X.[ProgrammeId]
-					--,Z.Programme
 					,Z.ProgrammeCode
 					,Z.ProgrammeDesc AS 'ProgrammeName'
 					,X.[DonorId] AS 'DonorId'

@@ -157,11 +157,9 @@ class ErpNearExpiryQuery
 				,XX.LLGEng
 				,XX.SDPEng
 				,XX.ReportExtractionBSDate
-				--,0 AS 'IsVaccine'
 				,'' AS 'PurchaseOrderNumber'
 				,'' AS 'PurchasedSupplierName'
 				,XX.ProductGroupId
-				--newly added
 				,XX.ProductCode
 				,XX.DefaultUOM
 				,XX.IsVaccine
@@ -206,7 +204,6 @@ class ErpNearExpiryQuery
 			,0 AS 'ExpiryingIn1Months'
 			,B.ProductGroupId
 			,[common].[GetBSDate](CAST(GETDATE() AS DATE)) 'ReportExtractionBSDate'
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue AS 'DefaultUOM'
 			,B.IsVaccine
@@ -224,7 +221,6 @@ class ErpNearExpiryQuery
 			INNER JOIN [inventory].[Product] B WITH (NOLOCK)
 				ON A.TenantId = @TenantId_
 {{PRODUCT_SCOPE}}{{WAREHOUSE_SCOPE}}
-					--AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE) BETWEEN CAST(GETUTCDATE() AS DATE) AND CAST(DATEADD(MONTH, 6, GETUTCDATE()) AS DATE)
 					AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE)  <> '1753-01-01'
 					AND A.[ExpiryDate] <= CAST(DATEADD(MONTH,36,@CurrentDate_ ) AS DATE)
 					AND A.[ExpiryDate] > CAST(DATEADD(MONTH,36,@CurrentDate_ ) AS DATE)
@@ -257,23 +253,12 @@ class ErpNearExpiryQuery
 				ON A.TenantId = PRG.TenantId
 					AND PRG.DocType = 1280
 					AND A.ProgrammeId =  PRG.DonorId
-			--INNER JOIN [org].[Organization] O WITH (NOLOCK)
-			--	ON C.TenantId = O.TenantId
-			--		AND O.[Status] = 2
-			--		AND C.[BusinessUnitId] = O.OrgId
 			INNER JOIN [system].[ListValue] HF WITH (NOLOCK)
 				ON A.TenantId = HF.TenantId
 					AND A.[OrgId] = HF.OrgId
 					AND HF.[Status] = 2
 					AND D.HealthFacilityId = HF.ListValueId 
 					AND HF.ListId = 117
-			--INNER JOIN #TempStock Y
-			--	ON A.ProductId = Y.ProductId
-			--		AND A.WarehouseId = Y.WarehouseId
-			--		AND A.BatchNo = Y.BatchNo
-			--		AND A.LotNo = Y.LotNo
-			--		AND A.VVMId = Y.VVMID
-			--		AND A.ProgrammeId = Y.ProgrammeId
 			LEFT JOIN [system].[ListValue] WTYPE WITH (NOLOCK)
 				ON A.TenantId = WTYPE.TenantId
 				AND A.[OrgId] = WTYPE.[OrgId]
@@ -300,7 +285,6 @@ class ErpNearExpiryQuery
 			,D.ProvinceNpl
 			,D.ProvinceEng 
 			,B.ProductGroupId
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue
 			,B.IsVaccine
@@ -310,7 +294,6 @@ class ErpNearExpiryQuery
 			,HF.ListValue
 			,WTYPE.ListValue
 			,C.WarehouseType
-			--,A.UnitCost
 			,A.QcStatus
 		HAVING SUM(A.BalQty) > 0
 
@@ -346,7 +329,6 @@ class ErpNearExpiryQuery
 			,0 AS 'ExpiryingIn1Months'
 			,B.ProductGroupId
 			,[common].[GetBSDate](CAST(GETDATE() AS DATE)) 'ReportExtractionBSDate'
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue AS 'DefaultUOM'
 			,B.IsVaccine
@@ -364,7 +346,6 @@ class ErpNearExpiryQuery
 			INNER JOIN [inventory].[Product] B WITH (NOLOCK)
 				ON A.TenantId = @TenantId_
 {{PRODUCT_SCOPE}}{{WAREHOUSE_SCOPE}}
-					--AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE) BETWEEN CAST(GETUTCDATE() AS DATE) AND CAST(DATEADD(MONTH, 6, GETUTCDATE()) AS DATE)
 					AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE)  <> '1753-01-01'
 					AND A.[ExpiryDate] > CAST(DATEADD(MONTH,24,@CurrentDate_) AS DATE)
 					AND A.[ExpiryDate] <= CAST(DATEADD(MONTH,36,@CurrentDate_) AS DATE)
@@ -383,7 +364,6 @@ class ErpNearExpiryQuery
 					AND A.TenantId = H.TenantId
 					AND A.OrgId = H.OrgId
 					AND A.VVMId = H.ListValueId
-			--newly added
 			INNER JOIN [system].[ListValue] UOM WITH (NOLOCK)
 				ON A.[TenantId] = UOM.[TenantId]
 					AND A.[OrgId] = UOM.[OrgId]
@@ -398,23 +378,12 @@ class ErpNearExpiryQuery
 				ON A.TenantId = PRG.TenantId
 					AND PRG.DocType = 1280
 					AND A.ProgrammeId =  PRG.DonorId
-			--INNER JOIN [org].[Organization] O WITH (NOLOCK)
-			--	ON C.TenantId = O.TenantId
-			--		AND O.[Status] = 2
-			--		AND C.[BusinessUnitId] = O.OrgId
 			INNER JOIN [system].[ListValue] HF WITH (NOLOCK)
 				ON A.TenantId = HF.TenantId
 					AND A.[OrgId] = HF.OrgId
 					AND HF.[Status] = 2
 					AND D.HealthFacilityId = HF.ListValueId 
 					AND HF.ListId = 117
-			--INNER JOIN #TempStock Y
-			--ON A.ProductId = Y.ProductId
-			--	AND A.WarehouseId = Y.WarehouseId
-			--	AND A.BatchNo = Y.BatchNo
-			--	AND A.LotNo = Y.LotNo
-			--	AND A.VVMId = Y.VVMID
-				--AND A.ProgrammeId = Y.ProgrammeId
 			LEFT JOIN [system].[ListValue] WTYPE WITH (NOLOCK)
 				ON A.TenantId = WTYPE.TenantId
 				AND A.[OrgId] = WTYPE.[OrgId]
@@ -441,7 +410,6 @@ class ErpNearExpiryQuery
 			,D.ProvinceNpl
 			,D.ProvinceEng 
 			,B.ProductGroupId
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue
 			,B.IsVaccine
@@ -451,7 +419,6 @@ class ErpNearExpiryQuery
 			,HF.ListValue
 			,WTYPE.ListValue
 			,C.WarehouseType
-			--,A.UnitCost
 			,A.QcStatus
 		HAVING SUM(A.BalQty) > 0
 
@@ -487,7 +454,6 @@ class ErpNearExpiryQuery
 			,0 AS 'ExpiryingIn1Months'
 			,B.ProductGroupId
 			,[common].[GetBSDate](CAST(GETDATE() AS DATE)) 'ReportExtractionBSDate'
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue AS 'DefaultUOM'
 			,B.IsVaccine
@@ -505,7 +471,6 @@ class ErpNearExpiryQuery
 			INNER JOIN [inventory].[Product] B WITH (NOLOCK)
 				ON A.TenantId = @TenantId_
 {{PRODUCT_SCOPE}}{{WAREHOUSE_SCOPE}}
-					--AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE) BETWEEN CAST(GETUTCDATE() AS DATE) AND CAST(DATEADD(MONTH, 6, GETUTCDATE()) AS DATE)
 					AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE)  <> '1753-01-01'
 					AND A.[ExpiryDate] > CAST(DATEADD(MONTH,12,@CurrentDate_) AS DATE)
 					AND A.[ExpiryDate] <= CAST(DATEADD(MONTH,24,@CurrentDate_) AS DATE)
@@ -524,7 +489,6 @@ class ErpNearExpiryQuery
 					AND A.TenantId = H.TenantId
 					AND A.OrgId = H.OrgId
 					AND A.VVMId = H.ListValueId
-			--newly added
 			INNER JOIN [system].[ListValue] UOM WITH (NOLOCK)
 				ON A.[TenantId] = UOM.[TenantId]
 					AND A.[OrgId] = UOM.[OrgId]
@@ -539,23 +503,12 @@ class ErpNearExpiryQuery
 				ON A.TenantId = PRG.TenantId
 					AND PRG.DocType = 1280
 					AND A.ProgrammeId =  PRG.DonorId
-			--INNER JOIN [org].[Organization] O WITH (NOLOCK)
-			--	ON C.TenantId = O.TenantId
-			--		AND O.[Status] = 2
-			--		AND C.[BusinessUnitId] = O.OrgId
 			INNER JOIN [system].[ListValue] HF WITH (NOLOCK)
 				ON A.TenantId = HF.TenantId
 					AND A.[OrgId] = HF.OrgId
 					AND HF.[Status] = 2
 					AND D.HealthFacilityId = HF.ListValueId 
 					AND HF.ListId = 117
-			--INNER JOIN #TempStock Y
-			--ON A.ProductId = Y.ProductId
-			--	AND A.WarehouseId = Y.WarehouseId
-			--	AND A.BatchNo = Y.BatchNo
-			--	AND A.LotNo = Y.LotNo
-			--	AND A.VVMId = Y.VVMID
-			--	AND A.ProgrammeId = Y.ProgrammeId
 			LEFT JOIN [system].[ListValue] WTYPE WITH (NOLOCK)
 				ON A.TenantId = WTYPE.TenantId
 				AND A.[OrgId] = WTYPE.[OrgId]
@@ -582,7 +535,6 @@ class ErpNearExpiryQuery
 			,D.ProvinceNpl
 			,D.ProvinceEng 
 			,B.ProductGroupId
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue
 			,B.IsVaccine
@@ -592,7 +544,6 @@ class ErpNearExpiryQuery
 			,HF.ListValue
 			,WTYPE.ListValue
 			,C.WarehouseType
-			--,A.UnitCost
 			,A.QcStatus
 		HAVING SUM(A.BalQty) > 0
 
@@ -628,7 +579,6 @@ class ErpNearExpiryQuery
 			,0 AS 'ExpiryingIn1Months'
 			,B.ProductGroupId
 			,[common].[GetBSDate](CAST(GETDATE() AS DATE)) 'ReportExtractionBSDate'
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue AS 'DefaultUOM'
 			,B.IsVaccine
@@ -646,7 +596,6 @@ class ErpNearExpiryQuery
 			INNER JOIN [inventory].[Product] B WITH (NOLOCK)
 				ON A.TenantId = @TenantId_
 {{PRODUCT_SCOPE}}{{WAREHOUSE_SCOPE}}
-					--AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE) BETWEEN CAST(GETUTCDATE() AS DATE) AND CAST(DATEADD(MONTH, 6, GETUTCDATE()) AS DATE)
 					AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE)  <> '1753-01-01'
 					AND A.[ExpiryDate] > CAST(DATEADD(MONTH,9,@CurrentDate_) AS DATE)
 					AND A.[ExpiryDate] <= CAST(DATEADD(MONTH,12,@CurrentDate_) AS DATE)
@@ -665,7 +614,6 @@ class ErpNearExpiryQuery
 					AND A.TenantId = H.TenantId
 					AND A.OrgId = H.OrgId
 					AND A.VVMId = H.ListValueId
-			--newly added
 			INNER JOIN [system].[ListValue] UOM WITH (NOLOCK)
 				ON A.[TenantId] = UOM.[TenantId]
 					AND A.[OrgId] = UOM.[OrgId]
@@ -680,23 +628,12 @@ class ErpNearExpiryQuery
 				ON A.TenantId = PRG.TenantId
 					AND PRG.DocType = 1280
 					AND A.ProgrammeId =  PRG.DonorId
-			--INNER JOIN [org].[Organization] O WITH (NOLOCK)
-			--	ON C.TenantId = O.TenantId
-			--		AND O.[Status] = 2
-			--		AND C.[BusinessUnitId] = O.OrgId
 			INNER JOIN [system].[ListValue] HF WITH (NOLOCK)
 				ON A.TenantId = HF.TenantId
 					AND A.[OrgId] = HF.OrgId
 					AND HF.[Status] = 2
 					AND D.HealthFacilityId = HF.ListValueId 
 					AND HF.ListId = 117
-			--INNER JOIN #TempStock Y
-			--ON A.ProductId = Y.ProductId
-			--	AND A.WarehouseId = Y.WarehouseId
-			--	AND A.BatchNo = Y.BatchNo
-			--	AND A.LotNo = Y.LotNo
-			--	AND A.VVMId = Y.VVMID
-			--	AND A.ProgrammeId = Y.ProgrammeId
 			LEFT JOIN [system].[ListValue] WTYPE WITH (NOLOCK)
 				ON A.TenantId = WTYPE.TenantId
 				AND A.[OrgId] = WTYPE.[OrgId]
@@ -723,7 +660,6 @@ class ErpNearExpiryQuery
 			,D.ProvinceNpl
 			,D.ProvinceEng 
 			,B.ProductGroupId
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue
 			,B.IsVaccine
@@ -733,7 +669,6 @@ class ErpNearExpiryQuery
 			,HF.ListValue
 			,WTYPE.ListValue
 			,C.WarehouseType
-			--,A.UnitCost
 			,A.QcStatus
 		HAVING SUM(A.BalQty) > 0
 
@@ -769,7 +704,6 @@ class ErpNearExpiryQuery
 			,0 AS 'ExpiryingIn1Months'
 			,B.ProductGroupId
 			,[common].[GetBSDate](CAST(GETDATE() AS DATE)) 'ReportExtractionBSDate'
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue AS 'DefaultUOM'
 			,B.IsVaccine
@@ -787,7 +721,6 @@ class ErpNearExpiryQuery
 			INNER JOIN [inventory].[Product] B WITH (NOLOCK)
 				ON A.TenantId = @TenantId_
 {{PRODUCT_SCOPE}}{{WAREHOUSE_SCOPE}}
-					--AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE) BETWEEN CAST(GETUTCDATE() AS DATE) AND CAST(DATEADD(MONTH, 6, GETUTCDATE()) AS DATE)
 					AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE)  <> '1753-01-01'
 					AND A.[ExpiryDate] > CAST(DATEADD(MONTH,6,@CurrentDate_) AS DATE)
 					AND A.[ExpiryDate] <= CAST(DATEADD(MONTH,9,@CurrentDate_) AS DATE)
@@ -806,7 +739,6 @@ class ErpNearExpiryQuery
 					AND A.TenantId = H.TenantId
 					AND A.OrgId = H.OrgId
 					AND A.VVMId = H.ListValueId
-			--newly added
 			INNER JOIN [system].[ListValue] UOM WITH (NOLOCK)
 				ON A.[TenantId] = UOM.[TenantId]
 					AND A.[OrgId] = UOM.[OrgId]
@@ -821,23 +753,12 @@ class ErpNearExpiryQuery
 				ON A.TenantId = PRG.TenantId
 					AND PRG.DocType = 1280
 					AND A.ProgrammeId =  PRG.DonorId
-			--INNER JOIN [org].[Organization] O WITH (NOLOCK)
-			--	ON C.TenantId = O.TenantId
-			--		AND O.[Status] = 2
-			--		AND C.[BusinessUnitId] = O.OrgId
 			INNER JOIN [system].[ListValue] HF WITH (NOLOCK)
 				ON A.TenantId = HF.TenantId
 					AND A.[OrgId] = HF.OrgId
 					AND HF.[Status] = 2
 					AND D.HealthFacilityId = HF.ListValueId 
 					AND HF.ListId = 117
-			--INNER JOIN #TempStock Y
-			--ON A.ProductId = Y.ProductId
-			--	AND A.WarehouseId = Y.WarehouseId
-			--	AND A.BatchNo = Y.BatchNo
-			--	AND A.LotNo = Y.LotNo
-			--	AND A.VVMId = Y.VVMID
-			--	AND A.ProgrammeId = Y.ProgrammeId
 			LEFT JOIN [system].[ListValue] WTYPE WITH (NOLOCK)
 				ON A.TenantId = WTYPE.TenantId
 				AND A.[OrgId] = WTYPE.[OrgId]
@@ -864,7 +785,6 @@ class ErpNearExpiryQuery
 			,D.ProvinceNpl
 			,D.ProvinceEng 
 			,B.ProductGroupId
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue
 			,B.IsVaccine
@@ -874,7 +794,6 @@ class ErpNearExpiryQuery
 			,HF.ListValue
 			,WTYPE.ListValue
 			,C.WarehouseType
-			--,A.UnitCost
 			,A.QcStatus
 		HAVING SUM(A.BalQty) > 0
 		
@@ -910,7 +829,6 @@ class ErpNearExpiryQuery
 			,0 AS 'ExpiryingIn1Months'
 			,B.ProductGroupId
 			,[common].[GetBSDate](CAST(GETDATE() AS DATE)) 'ReportExtractionBSDate'
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue AS 'DefaultUOM'
 			,B.IsVaccine
@@ -928,7 +846,6 @@ class ErpNearExpiryQuery
 			INNER JOIN [inventory].[Product] B WITH (NOLOCK)
 				ON A.TenantId = @TenantId_
 {{PRODUCT_SCOPE}}{{WAREHOUSE_SCOPE}}
-					--AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE) BETWEEN CAST(GETUTCDATE() AS DATE) AND CAST(DATEADD(MONTH, 6, GETUTCDATE()) AS DATE)
 					AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE)  <> '1753-01-01'
 					AND A.[ExpiryDate] > CAST(DATEADD(MONTH,3,@CurrentDate_) AS DATE)
 					AND A.[ExpiryDate] <= CAST(DATEADD(MONTH,6,@CurrentDate_) AS DATE)
@@ -947,7 +864,6 @@ class ErpNearExpiryQuery
 					AND A.TenantId = H.TenantId
 					AND A.OrgId = H.OrgId
 					AND A.VVMId = H.ListValueId
-			--newly added
 			INNER JOIN [system].[ListValue] UOM WITH (NOLOCK)
 				ON A.[TenantId] = UOM.[TenantId]
 					AND A.[OrgId] = UOM.[OrgId]
@@ -962,23 +878,12 @@ class ErpNearExpiryQuery
 				ON A.TenantId = PRG.TenantId
 					AND PRG.DocType = 1280
 					AND A.ProgrammeId =  PRG.DonorId
-			--INNER JOIN [org].[Organization] O WITH (NOLOCK)
-			--	ON C.TenantId = O.TenantId
-			--		AND O.[Status] = 2
-			--		AND C.[BusinessUnitId] = O.OrgId
 			INNER JOIN [system].[ListValue] HF WITH (NOLOCK)
 				ON A.TenantId = HF.TenantId
 					AND A.[OrgId] = HF.OrgId
 					AND HF.[Status] = 2
 					AND D.HealthFacilityId = HF.ListValueId 
 					AND HF.ListId = 117
-			--INNER JOIN #TempStock Y
-			--ON A.ProductId = Y.ProductId
-			--	AND A.WarehouseId = Y.WarehouseId
-			--	AND A.BatchNo = Y.BatchNo
-			--	AND A.LotNo = Y.LotNo
-			--	AND A.VVMId = Y.VVMID
-			--	AND A.ProgrammeId = Y.ProgrammeId
 			LEFT JOIN [system].[ListValue] WTYPE WITH (NOLOCK)
 				ON A.TenantId = WTYPE.TenantId
 				AND A.[OrgId] = WTYPE.[OrgId]
@@ -1005,7 +910,6 @@ class ErpNearExpiryQuery
 			,D.ProvinceNpl
 			,D.ProvinceEng 
 			,B.ProductGroupId
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue
 			,B.IsVaccine
@@ -1015,7 +919,6 @@ class ErpNearExpiryQuery
 			,HF.ListValue
 			,WTYPE.ListValue
 			,C.WarehouseType
-			--,A.UnitCost
 			,A.QcStatus
 		HAVING SUM(A.BalQty) > 0
 
@@ -1051,7 +954,6 @@ class ErpNearExpiryQuery
 			,0 AS 'ExpiryingIn1Months'
 			,B.ProductGroupId
 			,[common].[GetBSDate](CAST(GETDATE() AS DATE)) 'ReportExtractionBSDate'
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue AS 'DefaultUOM'
 			,B.IsVaccine
@@ -1069,7 +971,6 @@ class ErpNearExpiryQuery
 			INNER JOIN [inventory].[Product] B WITH (NOLOCK)
 				ON A.TenantId = @TenantId_
 {{PRODUCT_SCOPE}}{{WAREHOUSE_SCOPE}}
-					--AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE) BETWEEN CAST(DATEADD(MONTH, 2, GETUTCDATE()) AS DATE) AND CAST(DATEADD(MONTH, 3, GETUTCDATE()) AS DATE)
 					AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE)  <> '1753-01-01'
 					AND A.[ExpiryDate] > CAST(DATEADD(MONTH,1,@CurrentDate_) AS DATE)
 					AND A.[ExpiryDate] <= CAST(DATEADD(MONTH,3,@CurrentDate_) AS DATE)
@@ -1088,7 +989,6 @@ class ErpNearExpiryQuery
 					AND A.TenantId = H.TenantId
 					AND A.OrgId = H.OrgId
 					AND A.VVMId = H.ListValueId
-			--newly added
 			INNER JOIN [system].[ListValue] UOM WITH (NOLOCK)
 				ON A.[TenantId] = UOM.[TenantId]
 					AND A.[OrgId] = UOM.[OrgId]
@@ -1103,23 +1003,12 @@ class ErpNearExpiryQuery
 				ON A.TenantId = PRG.TenantId
 					AND PRG.DocType = 1280
 					AND A.ProgrammeId =  PRG.DonorId
-			--INNER JOIN [org].[Organization] O WITH (NOLOCK)
-			--	ON C.TenantId = O.TenantId
-			--		AND O.[Status] = 2
-			--		AND C.[BusinessUnitId] = O.OrgId
 			INNER JOIN [system].[ListValue] HF WITH (NOLOCK)
 				ON A.TenantId = HF.TenantId
 					AND A.[OrgId] = HF.OrgId
 					AND HF.[Status] = 2
 					AND D.HealthFacilityId = HF.ListValueId 
 					AND HF.ListId = 117
-			--INNER JOIN #TempStock Y
-			--ON A.ProductId = Y.ProductId
-			--	AND A.WarehouseId = Y.WarehouseId
-			--	AND A.BatchNo = Y.BatchNo
-			--	AND A.LotNo = Y.LotNo
-			--	AND A.VVMId = Y.VVMID
-			--	AND A.ProgrammeId = Y.ProgrammeId
 			LEFT JOIN [system].[ListValue] WTYPE WITH (NOLOCK)
 				ON A.TenantId = WTYPE.TenantId
 				AND A.[OrgId] = WTYPE.[OrgId]
@@ -1146,7 +1035,6 @@ class ErpNearExpiryQuery
 			,D.ProvinceNpl
 			,D.ProvinceEng 
 			,B.ProductGroupId
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue
 			,B.IsVaccine
@@ -1156,7 +1044,6 @@ class ErpNearExpiryQuery
 			,HF.ListValue
 			,WTYPE.ListValue
 			,C.WarehouseType
-			--,A.UnitCost
 			,A.QcStatus
 		HAVING SUM(A.BalQty) > 0
 
@@ -1192,7 +1079,6 @@ class ErpNearExpiryQuery
 			,SUM(A.BalQty) AS 'ExpiryingIn1Months'
 			,B.ProductGroupId
 			,[common].[GetBSDate](CAST(GETDATE() AS DATE)) 'ReportExtractionBSDate'
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue AS 'DefaultUOM'
 			,B.IsVaccine
@@ -1210,7 +1096,6 @@ class ErpNearExpiryQuery
 			INNER JOIN [inventory].[Product] B WITH (NOLOCK)
 				ON A.TenantId = @TenantId_
 {{PRODUCT_SCOPE}}{{WAREHOUSE_SCOPE}}
-					--AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE) BETWEEN CAST(GETUTCDATE() AS DATE) AND CAST(DATEADD(MONTH, 1, GETUTCDATE()) AS DATE)
 					AND CAST(ISNULL(A.[ExpiryDate], '1753-01-01') AS DATE)  <> '1753-01-01'
 					AND A.[ExpiryDate] >= CAST(@CurrentDate_ AS DATE)
 					AND A.[ExpiryDate] <= CAST(DATEADD(MONTH,1,@CurrentDate_) AS DATE)
@@ -1229,7 +1114,6 @@ class ErpNearExpiryQuery
 					AND A.TenantId = H.TenantId
 					AND A.OrgId = H.OrgId
 					AND A.VVMId = H.ListValueId
-			--newly added
 			INNER JOIN [system].[ListValue] UOM WITH (NOLOCK)
 				ON A.[TenantId] = UOM.[TenantId]
 					AND A.[OrgId] = UOM.[OrgId]
@@ -1244,23 +1128,12 @@ class ErpNearExpiryQuery
 				ON A.TenantId = PRG.TenantId
 					AND PRG.DocType = 1280
 					AND A.ProgrammeId =  PRG.DonorId
-			--INNER JOIN [org].[Organization] O WITH (NOLOCK)
-			--	ON C.TenantId = O.TenantId
-			--		AND O.[Status] = 2
-			--		AND C.[BusinessUnitId] = O.OrgId
 			INNER JOIN [system].[ListValue] HF WITH (NOLOCK)
 				ON A.TenantId = HF.TenantId
 					AND A.[OrgId] = HF.OrgId
 					AND HF.[Status] = 2
 					AND D.HealthFacilityId = HF.ListValueId 
 					AND HF.ListId = 117
-			--INNER JOIN #TempStock Y
-			--ON A.ProductId = Y.ProductId
-			--	AND A.WarehouseId = Y.WarehouseId
-			--	AND A.BatchNo = Y.BatchNo
-			--	AND A.LotNo = Y.LotNo
-			--	AND A.VVMId = Y.VVMID
-			--	AND A.ProgrammeId = Y.ProgrammeId
 			LEFT JOIN [system].[ListValue] WTYPE WITH (NOLOCK)
 				ON A.TenantId = WTYPE.TenantId
 				AND A.[OrgId] = WTYPE.[OrgId]
@@ -1287,7 +1160,6 @@ class ErpNearExpiryQuery
 			,D.ProvinceNpl
 			,D.ProvinceEng 
 			,B.ProductGroupId
-			--newly added
 			,B.ProductCode
 			,UOM.ListValue
 			,B.IsVaccine
@@ -1297,7 +1169,6 @@ class ErpNearExpiryQuery
 			,HF.ListValue
 			,WTYPE.ListValue
 			,C.WarehouseType
-			--,A.UnitCost
 			,A.QcStatus
 		HAVING SUM(A.BalQty) > 0 )XX
 		GROUP BY XX.ProductId
@@ -1330,7 +1201,6 @@ class ErpNearExpiryQuery
 				,XX.ReportExtractionBSDate
 				,XX.SDPId
 				,XX.ProductGroupId
-				--newly added
 				,XX.ProductCode
 				,XX.DefaultUOM
 				,XX.IsVaccine
@@ -1341,8 +1211,6 @@ class ErpNearExpiryQuery
 				,XX.HealthFacilityType
 				,XX.WarehouseType
 				,XX.WarehouseTypeId
-				--,XX.UnitCost
-				--,XX.TotalValue
 				,CASE WHEN XX.QcStatus = 1 THEN 'QC Pending' WHEN XX.QcStatus = 2 THEN 'QC Passed' WHEN XX.QcStatus = 3 THEN 'QC Failed' WHEN XX.QcStatus = 6 THEN 'Quarantine' ELSE '' END
 	) X 
 NEAREXPIRY;
