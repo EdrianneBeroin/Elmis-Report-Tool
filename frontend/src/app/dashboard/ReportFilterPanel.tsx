@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  fetchLocationOptions,
+  type LocationLevel,
   fetchFiscalYears,
   fetchOrganizationOptions,
   fetchPeriodOptions,
@@ -19,12 +21,16 @@ export function ReportFilterPanel({
   showPeriod,
   showDateRange = false,
   showFiscalYear = false,
+    showProduct = true,
+    showLocations = false,
   filters,
   onChange,
 }: {
   showPeriod: boolean;
   showDateRange?: boolean;
   showFiscalYear?: boolean;
+        showProduct?: boolean;
+        showLocations?: boolean;
   filters: ReportFilters;
   onChange: (next: ReportFilters) => void;
 }) {
@@ -72,7 +78,29 @@ export function ReportFilterPanel({
   const periodValue =
     filters.periodId != null && filters.monthId != null
       ? `${filters.periodId}:${filters.monthId}`
-      : "";
+            : "";
+
+
+    // One picker for one level of the hierarchy. `parentIds` narrows the list to the level above.
+    const locationPicker = (
+        label: string,
+        level: LocationLevel,
+        value: number[] | undefined,
+        parentIds: number[] | undefined,
+        onPick: (ids: number[]) => void
+    ) => (
+        <LookupMultiSelect
+            key={level}
+            label={label}
+            placeholder={`Search ${label.toLowerCase()}…`}
+            selected={(value ?? []).map(String)}
+            onSelectedChange={(ids) => onPick(ids.map(Number))}
+            search={async (q) => {
+                const rows = await fetchLocationOptions(level, parentIds ?? [], q);
+                return rows.map((r) => ({ key: String(r.id), label: r.name, hint: r.code }));
+            }}
+        />
+    );
 
   return (
     <div
@@ -191,36 +219,40 @@ export function ReportFilterPanel({
         }}
       />
 
-      <LookupMultiSelect
-        label="Product"
-        placeholder="Search products…"
-        selected={filters.productIds ?? []}
-        onSelectedChange={(ids) => onChange({ ...filters, productIds: ids })}
-        search={async (q) => {
-          const rows = await fetchProductOptions(q);
-          return rows.map((r: ProductOption) => ({ key: r.id, label: r.name, hint: r.code }));
-        }}
-      />
-
-      <LookupMultiSelect
-        label="Region / Province"
-        placeholder="Search regions…"
-        selected={(filters.provinceIds ?? []).map(String)}
-        onSelectedChange={(ids) =>
-          onChange({ ...filters, provinceIds: ids.map((id) => Number(id)) })
-        }
-        search={async (q) => {
-          const rows = await fetchOrganizationOptions(q);
-          return rows.map((r: OrganizationOption) => ({
-            key: String(r.id),
-            label: r.name,
-            hint: r.parent ?? r.code,
-          }));
-        }}
-      />
-    </div>
-  );
+       {showProduct && (
+          <LookupMultiSelect
+            label="Product"
+            placeholder="Search products…"
+            selected={filters.productIds ?? []}
+            onSelectedChange={(ids) => onChange({ ...filters, productIds: ids })}
+            search={async (q) => {
+              const rows = await fetchProductOptions(q);
+              return rows.map((r: ProductOption) => ({ key: r.id, label: r.name, hint: r.code }));
+            }}
+          />
+        )}
+          {!showLocations && (
+              <LookupMultiSelect
+                  label="Region / Province"
+                  placeholder="Search regions…"
+                  selected={(filters.provinceIds ?? []).map(String)}
+                  onSelectedChange={(ids) =>
+                      onChange({ ...filters, provinceIds: ids.map((id) => Number(id)) })
+                  }
+                  search={async (q) => {
+                      const rows = await fetchOrganizationOptions(q);
+                      return rows.map((r: OrganizationOption) => ({
+                          key: String(r.id),
+                          label: r.name,
+                          hint: r.parent ?? r.code,
+                      }));
+                  }}
+              />
+          )}
+        </div>
+    );
 }
+      
 
 type LookupItem = { key: string; label: string; hint: string };
 

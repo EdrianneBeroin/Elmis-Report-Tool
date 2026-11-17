@@ -111,6 +111,47 @@ class ErpReportFilterOptions
         ], $rows);
     }
 
+    // Region / Province / City / Office options, read from the org hierarchy.
+    // $level: 'region' | 'province' | 'city' | 'office'. $parentIds narrows to the level above.
+    private const LOCATION_LEVELS = [
+        'region' => ['id' => 'ProvinceId', 'code' => 'ProvinceCode', 'name' => 'ProvinceEng', 'parent' => null],
+        'province' => ['id' => 'DistrictId', 'code' => 'DistrictCode', 'name' => 'DistrictEng', 'parent' => 'ProvinceId'],
+        'city' => ['id' => 'LLGId', 'code' => 'LLGCode', 'name' => 'LLGEng', 'parent' => 'DistrictId'],
+        'office' => ['id' => 'SDPId', 'code' => 'SDPCode', 'name' => 'SDPEng', 'parent' => 'LLGId'],
+    ];
+
+    public static function locations(int $tenantId, string $level, array $parentIds, ?string $search, int $limit = 50): array
+    {
+        $col = self::LOCATION_LEVELS[$level];
+        $bindings = [$tenantId];
+        $filter = '';
+
+        if ($col['parent'] !== null && $parentIds !== []) {
+            $filter .= " AND OH.{$col['parent']} IN (".implode(',', array_fill(0, count($parentIds), '?')).')';
+            array_push($bindings, ...array_map('intval', $parentIds));
+        }
+        if ($search !== null && $search !== '') {
+            $filter .= " AND (OH.{$col['name']} LIKE ? OR OH.{$col['code']} LIKE ?)";
+            $like = '%'.self::escapeLike($search).'%';
+            $bindings[] = $like;
+            $bindings[] = $like;
+        }
+
+        $rows = DB::connection('sqlsrv_report')->select(
+            "SELECT DISTINCT TOP {$limit} OH.{$col['id']} AS Id, OH.{$col['code']} AS Code, OH.{$col['name']} AS Name
+             FROM [org].[OrganizationHierarchy] OH WITH(NOLOCK)
+             WHERE OH.TenantId = ? AND ISNULL(OH.{$col['id']}, 0) <> 0{$filter}
+             ORDER BY OH.{$col['name']}",
+            $bindings,
+        );
+
+        return array_map(static fn ($r) => [
+            'id' => (int) $r->Id,
+            'code' => (string) $r->Code,
+            'name' => (string) $r->Name,
+        ], $rows);
+    }
+
     private static function escapeLike(string $value): string
     {
         return str_replace(['[', '%', '_'], ['[[]', '[%]', '[_]'], $value);

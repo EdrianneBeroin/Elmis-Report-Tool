@@ -24,6 +24,7 @@ import { NearExpiryReport } from "./NearExpiryReport";
 import { DispenseReport } from "./DispenseReport";
 import { TabularReport } from "./TabularReport";
 import { StockDetailReport } from "./StockDetailReport";
+import { WarehouseDetailsReport } from "./WarehouseDetailsReport";
 import { downloadReportPdf } from "./reportPdf";
 
 type ReportBase = {
@@ -293,6 +294,18 @@ type StockDetailReportEntry = {
   reportKey: string;
 };
 
+type WarehouseDetailsReportEntry = {
+    kind: "warehouse-detail-report";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
+
 type NearExpiryReportEntry = {
   kind: "near-expiry";
   id: string;
@@ -345,7 +358,8 @@ type PoolReport =
   | NearExpiryReportEntry
   | StockDetailReportEntry
   | DispenseReportEntry
-  | ReceiveReportEntry;
+  | ReceiveReportEntry
+  | WarehouseDetailsReportEntry;
 
 const STOCK_STATUS_HEADER: Array<{ label: string; key: keyof StockStatusLineItem }> = [
   { label: "Region", key: "provinceEng" },
@@ -591,6 +605,17 @@ const REPORTS: PoolReport[] = [
     submittedBy: "System",
     submittedOn: "2026-08-01",
     annexLabel: "Annex 21",
+  },
+  {
+      kind: "warehouse-detail-report",
+      id: "RPT-WDR-001",
+      title: "Warehouse Detail Report",
+      type: "Warehouse Detail",
+      facility: "DOH Central Warehouse",
+      period: "Current",
+      submittedBy: "System",
+      submittedOn: "2026-11-17",
+      reportKey: "warehouse-detail-report",
   },
 ];
 
@@ -845,6 +870,7 @@ const REPORT_HUE: Record<string, { base: string; soft: string }> = {
   "in-transit": { base: "var(--hue-amber)", soft: "var(--hue-amber-soft)" },
   "requisition-summary": { base: "var(--hue-rose)", soft: "var(--hue-rose-soft)" },
   ptr: { base: "var(--hue-rose)", soft: "var(--hue-rose-soft)" },
+  "warehouse-detail-report": { base: "var(--hue-sky)", soft: "var(--hue-sky-soft)" },
 };
 
 function hueFor(kind: string): { base: string; soft: string } {
@@ -873,6 +899,10 @@ export default function Dashboard() {
   const [a10Run, setA10Run] = useState<RunScope | null>(null);
   const [stockStatusRun, setStockStatusRun] = useState<RunScope | null>(null);
   const [nearExpiryRun, setNearExpiryRun] = useState<RunScope | null>(null);
+
+  const [warehouseDetailsRun, setWarehouseDetailsRun] = useState<RunScope | null>(null);
+  const [warehouseDetailsPage, setWarehouseDetailsPage] = useState(1);
+
   const [stockDetailRun, setStockDetailRun] = useState<RunScope | null>(null);
   const [dispenseRun, setDispenseRun] = useState<RunScope | null>(null);
   const [receiveRun, setReceiveRun] = useState<RunScope | null>(null);
@@ -1036,6 +1066,9 @@ export default function Dashboard() {
     setStockDetailTemplateName("--None--");
     setDispenseTemplateName("--None--");
     setNearExpiryTemplateName("--None--");
+
+    setWarehouseDetailsRun(null);
+    setWarehouseDetailsPage(1);
   }
 
   if (selectedId !== stockStatusResetKey) {
@@ -1168,15 +1201,34 @@ export default function Dashboard() {
     };
   }, [selectedReport]);
 
+  //useEffect(() => {
+  //  if (!isReceiveKind(selectedReport?.kind)) return;
+  //  let cancelled = false;
+  //  fetchReportTemplates(selectedReport!.reportKey).then((templates) => {
+  //    if (!cancelled) setRemoteReceiveTemplates(templates);
+  //  });
+  //  return () => {
+  //    cancelled = true;
+  //  };
+  //}, [selectedReport]);
   useEffect(() => {
-    if (!isReceiveKind(selectedReport?.kind)) return;
-    let cancelled = false;
-    fetchReportTemplates(selectedReport!.reportKey).then((templates) => {
-      if (!cancelled) setRemoteReceiveTemplates(templates);
-    });
-    return () => {
-      cancelled = true;
-    };
+      if (
+          !selectedReport ||
+          !isReceiveKind(selectedReport.kind) ||
+          !("reportKey" in selectedReport)
+      ) {
+          return;
+      }
+
+      let cancelled = false;
+
+      fetchReportTemplates(selectedReport.reportKey).then((templates) => {
+          if (!cancelled) setRemoteReceiveTemplates(templates);
+      });
+
+      return () => {
+          cancelled = true;
+      };
   }, [selectedReport]);
 
   const remoteReceiveTemplateId = useMemo(
@@ -1211,7 +1263,9 @@ export default function Dashboard() {
       case "stock-status":
         return remoteStockStatusTemplateId;
       case "near-expiry":
-        return remoteNearExpiryTemplateId;
+          return remoteNearExpiryTemplateId;
+      case "warehouse-detail-report":
+          return null;
       case "stock-detail":
         return remoteStockDetailTemplateId;
       case "dispense":
@@ -1640,7 +1694,8 @@ export default function Dashboard() {
                     selectedReport.kind === "near-expiry" ||
                     selectedReport.kind === "stock-detail" ||
                     selectedReport.kind === "dispense" ||
-                    isReceiveKind(selectedReport.kind)) && (
+                       isReceiveKind(selectedReport.kind) ||
+                       selectedReport.kind === "warehouse-detail-report" ) && (
                     <button
                       onClick={() => {
 
@@ -1655,7 +1710,10 @@ export default function Dashboard() {
                           reportFilters.periodId != null ||
                           (reportFilters.warehouseIds?.length ?? 0) > 0 ||
                           (reportFilters.productIds?.length ?? 0) > 0 ||
-                          (reportFilters.provinceIds?.length ?? 0) > 0;
+                            (reportFilters.provinceIds?.length ?? 0) > 0 ||
+                            (reportFilters.districtIds?.length ?? 0) > 0 ||
+                            (reportFilters.llgIds?.length ?? 0) > 0 ||
+                            (reportFilters.sdpIds?.length ?? 0) > 0;
                         if (!hasScope) {
                           setScopeError("Please select at least one filter.");
                           return;
@@ -1706,7 +1764,16 @@ export default function Dashboard() {
                             dateFrom: null,
                             dateTo: null,
                           });
-                        } else {
+                        } else if (selectedReport.kind === "warehouse-detail-report") {
+                            setWarehouseDetailsPage(1);
+                            setWarehouseDetailsRun({
+                                templateId: null,
+                                filters: reportFilters,
+                                dateFrom: null,
+                                dateTo: null,
+                            });
+                        }
+                          else {
                           setNearExpiryPage(1);
                           setNearExpiryRun({
                             templateId: remoteNearExpiryTemplateId,
@@ -1807,7 +1874,9 @@ export default function Dashboard() {
                   <ReportFilterPanel
 
 
-                    showPeriod={selectedReport.kind !== "stock-status"}
+                    showPeriod={selectedReport.kind !== "stock-status" && selectedReport.kind !== "warehouse-detail-report"}
+                    showProduct={selectedReport.kind !== "warehouse-detail-report"}
+                    showLocations={selectedReport.kind === "warehouse-detail-report"}
                     showDateRange={
                       selectedReport.kind === "stock-detail" ||
                       selectedReport.kind === "dispense" ||
@@ -2008,8 +2077,16 @@ export default function Dashboard() {
                   run={nearExpiryRun}
                   page={nearExpiryPage}
                   onPageChange={setNearExpiryPage}
-                />
+                  />
+              ) : selectedReport.kind === "warehouse-detail-report" ? (
+                
+                 <WarehouseDetailsReport
+                     run={warehouseDetailsRun}
+                     page={warehouseDetailsPage}
+                     onPageChange={setWarehouseDetailsPage}
+                  />
               ) : (
+
                 <PropertyTransferReport />
               )}
             </div>

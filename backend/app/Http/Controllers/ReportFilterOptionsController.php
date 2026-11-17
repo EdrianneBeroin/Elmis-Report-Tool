@@ -61,6 +61,25 @@ class ReportFilterOptionsController extends Controller
         ]);
     }
 
+    public function locations(Request $request)
+    {
+        $validated = $request->validate([
+            'level' => ['required', 'in:region,province,city,office'],
+            'parent_ids' => ['nullable', 'array'],
+            'parent_ids.*' => ['integer'],
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        return $this->guard(fn () => [
+            'locations' => ErpReportFilterOptions::locations(
+                (int) config('erp.tenant_id'),
+                $validated['level'],
+                $validated['parent_ids'] ?? [],
+                $validated['q'] ?? null,
+            ),
+        ]);
+    }
+
     private function guard(callable $fetch)
     {
         try {

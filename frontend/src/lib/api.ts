@@ -244,6 +244,9 @@ export type ReportFilters = {
   warehouseIds?: string[];
   productIds?: string[];
   provinceIds?: number[];
+  districtIds?: number[];
+  llgIds?: number[];
+  sdpIds?: number[];
   fromDate?: string | null;
   toDate?: string | null;
 };
@@ -269,6 +272,11 @@ function applyFilters(params: URLSearchParams, filters?: ReportFilters): void {
   for (const id of filters.warehouseIds ?? []) params.append("warehouse_ids[]", id);
   for (const id of filters.productIds ?? []) params.append("product_ids[]", id);
   for (const id of filters.provinceIds ?? []) params.append("province_ids[]", String(id));
+
+    for (const id of filters.districtIds ?? []) params.append("district_ids[]", String(id));
+    for (const id of filters.llgIds ?? []) params.append("llg_ids[]", String(id));
+    for (const id of filters.sdpIds ?? []) params.append("sdp_ids[]", String(id));
+
   if (filters.fromDate) params.set("from_date", filters.fromDate);
   if (filters.toDate) params.set("to_date", filters.toDate);
 }
@@ -453,6 +461,29 @@ export async function fetchOrganizationOptions(search: string): Promise<Organiza
   } catch {
     return [];
   }
+}
+
+export type LocationLevel = "region" | "province" | "city" | "office";
+
+export type LocationOption = { id: number; code: string; name: string };
+
+export async function fetchLocationOptions(
+    level: LocationLevel,
+    parentIds: number[],
+    search: string
+): Promise<LocationOption[]> {
+    const params = new URLSearchParams();
+    params.set("level", level);
+    for (const id of parentIds) params.append("parent_ids[]", String(id));
+    if (search) params.set("q", search);
+
+    try {
+        const response = await apiFetch(`/api/reports/filters/locations?${params.toString()}`);
+        const data = await response.json();
+        return data.locations as LocationOption[];
+    } catch {
+        return [];
+    }
 }
 
 export async function fetchA10ReportData(
@@ -736,4 +767,58 @@ export async function fetchFiscalYears(): Promise<FiscalYearOption[]> {
   } catch {
     return [];
   }
+}
+
+export type WarehouseDetailsLine = {
+    warehouseId: string | null;
+    warehouseCode: string | null;
+    warehouseName: string | null;
+    businessUnit: string | null;
+    isQuarantine: string | null;
+    quarantineWarehouse: string | null;
+    address: string | null;
+    contactNo: string | null;
+    province: string | null;
+    district: string | null;
+    llg: string | null;
+    sdp: string | null;
+    accessMode: string | null;
+    healthFacilityType: string | null;
+    status: string | null;
+};
+
+export type WarehouseDetailsData = {
+    items: WarehouseDetailsLine[];
+    extractedOn: string | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchWarehouseDetailsReportData(
+    templateId: number | null,
+    filters?: ReportFilters,
+    page = 1
+): Promise<WarehouseDetailsData> {
+    const params = new URLSearchParams();
+    params.set("page", String(page));
+    if (templateId !== null && templateId > 0) {
+        params.set("template_id", String(templateId));
+    } else {
+        applyFilters(params, filters);
+    }
+
+    const response = await apiFetch(
+        `/api/reports/warehouse-details/data?${params.toString()}`,
+        {},
+        REPORT_TIMEOUT_MS
+    );
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: data.items as WarehouseDetailsLine[],
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        pagination: p
+            ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages }
+            : null,
+    };
 }

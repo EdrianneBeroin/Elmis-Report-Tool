@@ -11,6 +11,7 @@ use App\Http\Controllers\ReportFilterOptionsController;
 use App\Http\Controllers\ReportTemplateController;
 use App\Http\Controllers\RequisitionReportController;
 use App\Http\Controllers\StockDetailReportController;
+use App\Http\Controllers\WarehouseDetailsReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -36,4 +37,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/reports/requisition-summary/data', [RequisitionReportController::class, 'summary']);
     Route::get('/reports/property-transfer/documents', [PropertyTransferReportController::class, 'index']);
     Route::get('/reports/property-transfer/{docId}', [PropertyTransferReportController::class, 'show']);
+
+    Route::get('/reports/warehouse-details/data', [WarehouseDetailsReportController::class, 'show']);
+    Route::get('/reports/filters/locations', [ReportFilterOptionsController::class, 'locations']);
 });
