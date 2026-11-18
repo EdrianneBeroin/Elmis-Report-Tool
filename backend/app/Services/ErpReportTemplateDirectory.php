@@ -19,6 +19,7 @@ class ErpReportTemplateDirectory
         'warehouse-details' => 6071,
         'user-status' => 6341,
         'org-hierarchy' => 6305,
+        'funding-source' => 9043,
     ];
 
     public static function formIdFor(string $reportKey): ?int

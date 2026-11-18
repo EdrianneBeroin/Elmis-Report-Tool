@@ -28,6 +28,7 @@ import { WarehouseDetailsReport } from "./WarehouseDetailsReport";
 import { UserStatusReport } from "./UserStatusReport";
 import { OrgHierarchyReport } from "./OrgHierarchyReport";
 import { downloadReportPdf } from "./reportPdf";
+import { FundingSourceReport } from "./FundingSourceReport";
 
 type ReportBase = {
   id: string;
@@ -331,6 +332,17 @@ type OrgHierarchyReportEntry = {
     submittedOn: string;
     reportKey: string;
 };
+type FundingSourceInfoEntry = {
+    kind: "funding-source-info";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
 
 type NearExpiryReportEntry = {
   kind: "near-expiry";
@@ -387,7 +399,8 @@ type PoolReport =
   | ReceiveReportEntry
     | WarehouseDetailsReportEntry
     | UserStatusReportEntry
-    | OrgHierarchyReportEntry;
+    | OrgHierarchyReportEntry
+    | FundingSourceInfoEntry;
 
 // report key for conditioned filter
 const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report"];
@@ -675,6 +688,17 @@ const REPORTS: PoolReport[] = [
         submittedBy: "System",
         submittedOn: "2026-11-18",
         reportKey: "org-hierarchy-report",
+    },
+    {
+        kind: "funding-source-info",
+        id: "RPT-FSI-001",
+        title: "Funding Source Information",
+        type: "Funding",
+        facility: "DOH Central Warehouse",
+        period: "Current",
+        submittedBy: "System",
+        submittedOn: "2026-11-18",
+        reportKey: "funding-source-info",
     },
 ];
 
@@ -966,6 +990,7 @@ export default function Dashboard() {
   const [userStatusPage, setUserStatusPage] = useState(1);
   const [orgHierarchyRun, setOrgHierarchyRun] = useState<RunScope | null>(null);
   const [orgHierarchyPage, setOrgHierarchyPage] = useState(1);
+  const [fundingSourceRun, setFundingSourceRun] = useState<number | null>(null);
 
   const [stockDetailRun, setStockDetailRun] = useState<RunScope | null>(null);
   const [dispenseRun, setDispenseRun] = useState<RunScope | null>(null);
@@ -1335,7 +1360,9 @@ export default function Dashboard() {
       case "user-status-report":
             return null;
       case "org-hierarchy-report":
-           return null;
+            return null;
+      case "funding-source-info":
+            return null;
       case "stock-detail":
         return remoteStockDetailTemplateId;
       case "dispense":
@@ -1763,7 +1790,7 @@ export default function Dashboard() {
                     selectedReport.kind === "stock-status" ||
                     selectedReport.kind === "near-expiry" ||
                     selectedReport.kind === "stock-detail" ||
-                    selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report"
+                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info"
                   ) && (
                     <button
                       onClick={() => {
@@ -1857,6 +1884,8 @@ export default function Dashboard() {
                                 dateFrom: null,
                                 dateTo: null,
                             });
+                        } else if (selectedReport.kind === "funding-source-info") {
+                            setFundingSourceRun(Date.now());
                         }
                           else {
                           setNearExpiryPage(1);
@@ -1956,7 +1985,8 @@ export default function Dashboard() {
               </div>
 
               
-              {activeTemplateId !== undefined && (
+                 {/*{activeTemplateId !== undefined && (*/}
+                 {activeTemplateId !== undefined && selectedReport.kind !== "funding-source-info" && (
                   <ReportFilterPanel    
                                     
                     //showPeriod={selectedReport.kind !== "stock-status" && selectedReport.kind !== "warehouse-detail-report"}
@@ -2190,7 +2220,14 @@ export default function Dashboard() {
                       run={orgHierarchyRun}
                       page={orgHierarchyPage}
                       onPageChange={setOrgHierarchyPage}
-                   />
+                  />
+              ) : selectedReport.kind === "funding-source-info" ? (
+
+                    <FundingSourceReport
+                      run={fundingSourceRun}
+                      //page={orgHierarchyPage}
+                      //onPageChange={setOrgHierarchyPage}
+                  />
               ) : (
 
                 <PropertyTransferReport />
