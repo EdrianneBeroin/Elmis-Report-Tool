@@ -965,6 +965,31 @@ export async function fetchProgrammeReportData(): Promise<ProgrammeData> {
     };
 }
 
+export type ManufacturerLine = {
+    id: string | null; code: string | null; name: string | null; contactName: string | null;
+    phone1: string | null; phone2: string | null; mobile: string | null; email: string | null;
+    fax: string | null; address: string | null; website: string | null; designation: string | null;
+    country: string | null; status: string | null; docStatus: string | null; createdUser: string | null;
+    createdDate: string | null; ddaListed: string | null;
+};
+
+export type ManufacturerData = {
+    items: ManufacturerLine[];
+    extractedOn: string | null;
+    extractedAt: string | null;
+};
+
+export async function fetchManufacturerReportData(): Promise<ManufacturerData> {
+    const response = await apiFetch(`/api/reports/manufacturer/data`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    return {
+        items: data.items as ManufacturerLine[],
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        extractedAt: (data.extracted_at ?? null) as string | null,
+    };
+}
+
+
 
 
 

@@ -30,6 +30,7 @@ import { OrgHierarchyReport } from "./OrgHierarchyReport";
 import { downloadReportPdf } from "./reportPdf";
 import { FundingSourceReport } from "./FundingSourceReport";
 import { ProgrammeReport } from "./ProgrammeReport";
+import { ManufacturerReport } from "./ManufacturerReport";
 
 type ReportBase = {
   id: string;
@@ -355,6 +356,17 @@ type ProgrammeInfoEntry = {
     submittedOn: string;
     reportKey: string;
 };
+type ManufacturerReportEntry = {
+    kind: "manufacturer-report";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
 
 type NearExpiryReportEntry = {
   kind: "near-expiry";
@@ -413,7 +425,8 @@ type PoolReport =
     | UserStatusReportEntry
     | OrgHierarchyReportEntry
     | FundingSourceInfoEntry
-    | ProgrammeInfoEntry;
+    | ProgrammeInfoEntry
+    | ManufacturerReportEntry;
 
 // report key for conditioned filter
 const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report"];
@@ -422,7 +435,7 @@ const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-
 const forDateRange_list = ["stock-detail", "dispense"];
 const forFiscalYear_list = ["stock-status"];
 
-const forNoFilter_list = ["funding-source-info", "programme-info-report"];
+const forNoFilter_list = ["funding-source-info", "programme-info-report", "manufacturer-report"];
 
 // ===============
 
@@ -726,6 +739,17 @@ const REPORTS: PoolReport[] = [
         submittedOn: "2026-11-18",
         reportKey: "programme-info-report",
     },
+    {
+        kind: "manufacturer-report",
+        id: "RPT-MIR-001",
+        title: "Manufacturer Information Report",
+        type: "Information",
+        facility: "DOH Central Warehouse",
+        period: "Current",
+        submittedBy: "System",
+        submittedOn: "2026-11-18",
+        reportKey: "manufacturer-report",
+    },
 ];
 
 async function loadImageAsSmallDataUrl(url: string, maxSize: number): Promise<string> {
@@ -1019,6 +1043,7 @@ export default function Dashboard() {
 
   const [fundingSourceRun, setFundingSourceRun] = useState<number | null>(null);
   const [programmeRun, setProgrammeRun] = useState<number | null>(null);
+  const [manufacturerInfoRun, setmanufacturerInfoRun] = useState<number | null>(null);
 
   const [stockDetailRun, setStockDetailRun] = useState<RunScope | null>(null);
   const [dispenseRun, setDispenseRun] = useState<RunScope | null>(null);
@@ -1392,6 +1417,8 @@ export default function Dashboard() {
       case "funding-source-info":
             return null;
       case "programme-info-report":
+            return null;
+      case "manufacturer-report":
             return null;
       case "stock-detail":
         return remoteStockDetailTemplateId;
@@ -1820,7 +1847,7 @@ export default function Dashboard() {
                     selectedReport.kind === "stock-status" ||
                     selectedReport.kind === "near-expiry" ||
                     selectedReport.kind === "stock-detail" ||
-                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report"
+                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report"
                   ) && (
                     <button
                       onClick={() => {
@@ -1918,6 +1945,8 @@ export default function Dashboard() {
                             setFundingSourceRun(Date.now());
                         } else if (selectedReport.kind === "programme-info-report") {
                             setProgrammeRun(Date.now());
+                        } else if (selectedReport.kind === "manufacturer-report") {
+                             setmanufacturerInfoRun(Date.now());
                         }
                           else {
                           setNearExpiryPage(1);
@@ -2267,6 +2296,13 @@ export default function Dashboard() {
                   //page={orgHierarchyPage}
                   //onPageChange={setOrgHierarchyPage}
                   />
+              ) : selectedReport.kind === "manufacturer-report" ? (
+
+                     <ManufacturerReport
+                         run={manufacturerInfoRun}
+                 //page={orgHierarchyPage}
+                 //onPageChange={setOrgHierarchyPage}
+                 />
               ) : (
 
                 <PropertyTransferReport />

@@ -21,6 +21,7 @@ class ErpReportTemplateDirectory
         'org-hierarchy' => 6305,
         'funding-source' => 9043,
 		'programme' => 9041,
+		'manufacturer' => 9042,
     ];
 
     public static function formIdFor(string $reportKey): ?int
