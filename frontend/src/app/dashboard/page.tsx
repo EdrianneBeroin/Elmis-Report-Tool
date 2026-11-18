@@ -29,6 +29,7 @@ import { UserStatusReport } from "./UserStatusReport";
 import { OrgHierarchyReport } from "./OrgHierarchyReport";
 import { downloadReportPdf } from "./reportPdf";
 import { FundingSourceReport } from "./FundingSourceReport";
+import { ProgrammeReport } from "./ProgrammeReport";
 
 type ReportBase = {
   id: string;
@@ -343,6 +344,17 @@ type FundingSourceInfoEntry = {
     submittedOn: string;
     reportKey: string;
 };
+type ProgrammeInfoEntry = {
+    kind: "programme-info-report";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
 
 type NearExpiryReportEntry = {
   kind: "near-expiry";
@@ -400,7 +412,8 @@ type PoolReport =
     | WarehouseDetailsReportEntry
     | UserStatusReportEntry
     | OrgHierarchyReportEntry
-    | FundingSourceInfoEntry;
+    | FundingSourceInfoEntry
+    | ProgrammeInfoEntry;
 
 // report key for conditioned filter
 const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report"];
@@ -408,6 +421,8 @@ const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-h
 const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report"];
 const forDateRange_list = ["stock-detail", "dispense"];
 const forFiscalYear_list = ["stock-status"];
+
+const forNoFilter_list = ["funding-source-info", "programme-info-report"];
 
 // ===============
 
@@ -693,12 +708,23 @@ const REPORTS: PoolReport[] = [
         kind: "funding-source-info",
         id: "RPT-FSI-001",
         title: "Funding Source Information",
-        type: "Funding",
+        type: "Information",
         facility: "DOH Central Warehouse",
         period: "Current",
         submittedBy: "System",
         submittedOn: "2026-11-18",
         reportKey: "funding-source-info",
+    },
+    {
+        kind: "programme-info-report",
+        id: "RPT-PIR-001",
+        title: "Programme Information Report",
+        type: "Information",
+        facility: "DOH Central Warehouse",
+        period: "Current",
+        submittedBy: "System",
+        submittedOn: "2026-11-18",
+        reportKey: "programme-info-report",
     },
 ];
 
@@ -990,7 +1016,9 @@ export default function Dashboard() {
   const [userStatusPage, setUserStatusPage] = useState(1);
   const [orgHierarchyRun, setOrgHierarchyRun] = useState<RunScope | null>(null);
   const [orgHierarchyPage, setOrgHierarchyPage] = useState(1);
+
   const [fundingSourceRun, setFundingSourceRun] = useState<number | null>(null);
+  const [programmeRun, setProgrammeRun] = useState<number | null>(null);
 
   const [stockDetailRun, setStockDetailRun] = useState<RunScope | null>(null);
   const [dispenseRun, setDispenseRun] = useState<RunScope | null>(null);
@@ -1362,6 +1390,8 @@ export default function Dashboard() {
       case "org-hierarchy-report":
             return null;
       case "funding-source-info":
+            return null;
+      case "programme-info-report":
             return null;
       case "stock-detail":
         return remoteStockDetailTemplateId;
@@ -1790,7 +1820,7 @@ export default function Dashboard() {
                     selectedReport.kind === "stock-status" ||
                     selectedReport.kind === "near-expiry" ||
                     selectedReport.kind === "stock-detail" ||
-                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info"
+                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report"
                   ) && (
                     <button
                       onClick={() => {
@@ -1886,6 +1916,8 @@ export default function Dashboard() {
                             });
                         } else if (selectedReport.kind === "funding-source-info") {
                             setFundingSourceRun(Date.now());
+                        } else if (selectedReport.kind === "programme-info-report") {
+                            setProgrammeRun(Date.now());
                         }
                           else {
                           setNearExpiryPage(1);
@@ -1986,7 +2018,7 @@ export default function Dashboard() {
 
               
                  {/*{activeTemplateId !== undefined && (*/}
-                 {activeTemplateId !== undefined && selectedReport.kind !== "funding-source-info" && (
+                 {activeTemplateId !== undefined && !forNoFilter_list.includes(selectedReport.kind) && (
                   <ReportFilterPanel    
                                     
                     //showPeriod={selectedReport.kind !== "stock-status" && selectedReport.kind !== "warehouse-detail-report"}
@@ -2227,6 +2259,13 @@ export default function Dashboard() {
                       run={fundingSourceRun}
                       //page={orgHierarchyPage}
                       //onPageChange={setOrgHierarchyPage}
+                    />
+              ) : selectedReport.kind === "programme-info-report" ? (
+
+                      <ProgrammeReport
+                          run={programmeRun}
+                  //page={orgHierarchyPage}
+                  //onPageChange={setOrgHierarchyPage}
                   />
               ) : (
 

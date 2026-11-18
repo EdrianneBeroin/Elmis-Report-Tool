@@ -1,0 +1,164 @@
+﻿"use client";
+
+import { useEffect, useState } from "react";
+import { NoRecordsDialog } from "./NoRecordsDialog";
+import { describeApiError, fetchProgrammeReportData, type ProgrammeData, type ProgrammeLine } from "@/lib/api";
+import { downloadProgrammePdf } from "./programmePdf";
+
+// The table's columns on screen. To add/remove/reorder a column on screen, change only this list.
+// (The PDF has its own list in programmePdf.ts, matching the old print.)
+const COLUMNS: Array<{ key: keyof ProgrammeLine; label: string }> = [
+    { key: "code", label: "Programme Code" },
+    { key: "description", label: "Programme Name" },
+    { key: "createdDate", label: "Created Date" },
+    { key: "releasedDate", label: "Released Date" },
+    { key: "docStatus", label: "Doc Status" },
+    { key: "createdUser", label: "Created User" },
+    { key: "status", label: "Status" },
+];
+
+const STATUS_COLOR: Record<string, string> = {
+    Active: "var(--status-good, #16a34a)",
+    Inactive: "var(--status-critical, #dc2626)",
+};
+
+function shortDate(iso: string | null): string {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-");
+    return `${m}/${d}/${y}`;
+}
+
+// No filters and no paging: the list is small and the same for everyone.
+// "run" is just a counter that changes each time Generate is pressed.
+export function ProgrammeReport({ run }: { run: number | null }) {
+    const [loaded, setLoaded] = useState<{ run: number; data: ProgrammeData | null; error: string | null } | null>(
+        null
+    );
+
+    useEffect(() => {
+        if (run === null) return;
+        let cancelled = false;
+        fetchProgrammeReportData()
+            .then((data) => {
+                if (!cancelled) setLoaded({ run, data, error: null });
+            })
+            .catch((err) => {
+                if (!cancelled) setLoaded({ run, data: null, error: describeApiError(err) });
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [run]);
+
+    const settled = run !== null && loaded?.run === run;
+    const loading = run !== null && !settled;
+    const rows = settled ? (loaded?.data?.items ?? []) : [];
+    const error = settled ? (loaded?.error ?? null) : null;
+
+    const [printing, setPrinting] = useState(false);
+    async function exportPdf(mode: "save" | "print" = "save") {
+        setPrinting(true);
+        try {
+            await downloadProgrammePdf({ rows, mode });
+        } finally {
+            setPrinting(false);
+        }
+    }
+
+    const [dismissedRun, setDismissedRun] = useState<number | null>(null);
+    const emptyRun = settled && error === null && rows.length === 0 ? run : null;
+
+    const buttonStyle = {
+        borderColor: "var(--series-1)",
+        color: "var(--series-1)",
+        backgroundColor: "var(--hue-teal-soft)",
+    };
+
+    return (
+        <>
+            <NoRecordsDialog open={emptyRun !== null && emptyRun !== dismissedRun} onClose={() => setDismissedRun(emptyRun)} />
+            {rows.length > 0 && (
+                <div className="print:hidden flex justify-end pb-2">
+                    <button
+                        type="button"
+                        onClick={() => exportPdf()}
+                        disabled={printing}
+                        className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        {printing ? "Preparing…" : "Download PDF"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportPdf("print")}
+                        disabled={printing}
+                        className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Print
+                    </button>
+                </div>
+            )}
+            <div className="overflow-x-auto rounded-xl border" style={{ borderColor: "var(--border-hairline)" }}>
+                {settled && loaded?.data?.extractedOn && (
+                    <div className="px-3 pt-2.5 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                        Report Extracted Date: {shortDate(loaded.data.extractedOn)}
+                    </div>
+                )}
+                <table className="w-full text-xs rows-violet">
+                    <thead>
+                        <tr style={{ backgroundColor: "var(--hue-violet-soft)" }}>
+                            <th className="text-left font-semibold px-3 py-2 whitespace-nowrap" style={{ color: "var(--hue-violet)" }}>
+                                SN
+                            </th>
+                            {COLUMNS.map((col) => (
+                                <th
+                                    key={col.key}
+                                    className="text-left font-semibold px-3 py-2 whitespace-nowrap"
+                                    style={{ color: "var(--hue-violet)" }}
+                                >
+                                    {col.label}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y" style={{ borderColor: "var(--border-hairline)" }}>
+                        {rows.length === 0 && (
+                            <tr>
+                                <td colSpan={COLUMNS.length + 1} className="px-3 py-6" style={{ color: "var(--text-muted)" }}>
+                                    {loading ? "Loading…" : error ? error : run === null ? "Press Generate." : "No programmes."}
+                                </td>
+                            </tr>
+                        )}
+                        {rows.map((line, i) => (
+                            <tr className="striped" key={`${line.id}-${i}`}>
+                                <td className="px-3 py-2 text-right" style={{ color: "var(--text-secondary)" }}>
+                                    {i + 1}
+                                </td>
+                                {COLUMNS.map((col) => (
+                                    <td
+                                        key={col.key}
+                                        className="px-3 py-2 whitespace-nowrap"
+                                        style={{
+                                            color:
+                                                col.key === "status"
+                                                    ? (STATUS_COLOR[line.status ?? ""] ?? "var(--text-secondary)")
+                                                    : col.key === "code"
+                                                        ? "var(--text-primary)"
+                                                        : "var(--text-secondary)",
+                                            fontWeight: col.key === "status" ? 600 : 400,
+                                        }}
+                                    >
+                                        {col.key === "createdDate" || col.key === "releasedDate"
+                                            ? shortDate(line[col.key])
+                                            : (line[col.key] ?? "")}
+                                    </td>
+                                ))}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </>
+    );
+}

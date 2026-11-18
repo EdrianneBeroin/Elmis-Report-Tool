@@ -15,6 +15,7 @@ use App\Http\Controllers\WarehouseDetailsReportController;
 use App\Http\Controllers\UserStatusReportController;
 use App\Http\Controllers\OrgHierarchyReportController;
 use App\Http\Controllers\FundingSourceReportController;
+use App\Http\Controllers\ProgrammeReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -46,4 +47,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/reports/user-status/data', [UserStatusReportController::class, 'show']);
     Route::get('/reports/org-hierarchy/data', [OrgHierarchyReportController::class, 'show']);
     Route::get('/reports/funding-source/data', [FundingSourceReportController::class, 'show']);
+    Route::get('/reports/programme/data', [ProgrammeReportController::class, 'show']);
 });
