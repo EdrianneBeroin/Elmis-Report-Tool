@@ -822,3 +822,101 @@ export async function fetchWarehouseDetailsReportData(
             : null,
     };
 }
+
+export type UserStatusLine = {
+    userId: string | null; userName: string | null; title: string | null; fullName: string | null; displayName: string | null;
+    email: string | null; phoneNo: string | null; employeeFullName: string | null; employeeEmail: string | null;
+    employeeContactNo: string | null; gender: string | null; joinedDate: string | null; designation: string | null;
+    warehouseName: string | null; province: string | null; district: string | null; llg: string | null;
+    sdp: string | null; orgName: string | null; userLevel: string | null; userRole: string | null;
+    userStatus: string | null; activity: string | null; lastActiveDate: string | null; createdDate: string | null;
+};
+
+export type UserStatusData = {
+    items: UserStatusLine[];
+    extractedOn: string | null;
+    extractedOnBs: string | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchUserStatusReportData(
+    templateId: number | null,
+    filters?: ReportFilters,
+    page = 1,
+    perPage?: number
+): Promise<UserStatusData> {
+    const params = new URLSearchParams();
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    if (templateId !== null && templateId > 0) {
+        params.set("template_id", String(templateId));
+    } else {
+        applyFilters(params, filters);
+    }
+
+    const response = await apiFetch(
+        `/api/reports/user-status/data?${params.toString()}`,
+        {},
+        REPORT_TIMEOUT_MS
+    );
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: data.items as UserStatusLine[],
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        extractedOnBs: (data.extracted_on_bs ?? null) as string | null,
+        pagination: p
+            ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages }
+            : null,
+    };
+}
+
+export type OrgHierarchyLine = {
+    orgId: string | null;
+    regionId: string | null; regionCode: string | null; regionName: string | null;
+    provinceId: string | null; provinceCode: string | null; provinceName: string | null;
+    municipalId: string | null; municipalCode: string | null; municipalName: string | null;
+    budgetSource: string | null; hfType: string | null; unitCode: string | null; unitName: string | null;
+    prefix: string | null; officeInCharge: string | null; phone: string | null; email: string | null;
+    ecologicalZone: string | null; environment: string | null; oldRegion: string | null; oldRegionId: string | null;
+    ownershipType: string | null; reportingInterval: string | null; accessMode: string | null; status: string | null;
+};
+
+export type OrgHierarchyData = {
+    items: OrgHierarchyLine[];
+    extractedOn: string | null;
+    extractedOnBs: string | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchOrgHierarchyReportData(
+    filters?: ReportFilters,
+    page = 1,
+    perPage?: number
+): Promise<OrgHierarchyData> {
+    const params = new URLSearchParams();
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    applyFilters(params, filters);
+
+    const response = await apiFetch(
+        `/api/reports/org-hierarchy/data?${params.toString()}`,
+        {},
+        REPORT_TIMEOUT_MS
+    );
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: data.items as OrgHierarchyLine[],
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        extractedOnBs: (data.extracted_on_bs ?? null) as string | null,
+        pagination: p
+            ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages }
+            : null,
+    };
+}
+
+
+

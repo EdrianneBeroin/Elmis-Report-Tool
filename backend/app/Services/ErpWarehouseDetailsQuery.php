@@ -96,30 +96,27 @@ class ErpWarehouseDetailsQuery
         if ($sdps !== null) {
             $conditions[] = "X.SDPId IN ({$sdps})";
         }
-        // Default scope: the user's default office in the ERP (admin.UserOrganization, IsDefault = 1),
-        // matched at that office's own level: an Office/SDP user sees their office, a city-level user
-        // their city, a province-level user their province, a regional office user their region.
-        // Users with no default office (no row) get no default filter.
+        // Default scope: the user's default office (admin.UserOrganization, IsDefault = 1), matched at
+        // that office's own level. Looked up ONCE into variables (see $declare), not per row.
+        $declare = '';
         if ($defaultForUserId !== null) {
-            $conditions[] = "(
-    NOT EXISTS (
-        SELECT 1 FROM [admin].[UserOrganization] UO WITH (NOLOCK)
-        WHERE UO.TenantId = {$tenantId} AND UO.UserId = {$defaultForUserId} AND UO.IsDefault = 1
-    )
-    OR EXISTS (
-        SELECT 1
-        FROM [admin].[UserOrganization] UO WITH (NOLOCK)
-        INNER JOIN [org].[OrganizationHierarchy] UOH WITH (NOLOCK)
-            ON UO.TenantId = UOH.TenantId AND UO.BussinessUnitId = UOH.OrgId
-        WHERE UO.TenantId = {$tenantId} AND UO.UserId = {$defaultForUserId} AND UO.IsDefault = 1
-          AND (
-                (ISNULL(UOH.SDPId, 0) <> 0 AND X.SDPId = UOH.SDPId)
-             OR (ISNULL(UOH.SDPId, 0) = 0 AND ISNULL(UOH.LLGId, 0) <> 0 AND X.LLGId = UOH.LLGId)
-             OR (ISNULL(UOH.SDPId, 0) = 0 AND ISNULL(UOH.LLGId, 0) = 0 AND ISNULL(UOH.DistrictId, 0) <> 0 AND X.DistrictId = UOH.DistrictId)
-             OR (ISNULL(UOH.SDPId, 0) = 0 AND ISNULL(UOH.LLGId, 0) = 0 AND ISNULL(UOH.DistrictId, 0) = 0 AND X.ProvinceId = UOH.ProvinceId)
-          )
-    )
-)";
+            $declare = "SET NOCOUNT ON;
+DECLARE @HasDefault BIT = 0, @DefRegion INT = 0, @DefProvince INT = 0, @DefCity INT = 0, @DefOffice INT = 0;
+SELECT TOP 1 @HasDefault = 1,
+       @DefRegion = ISNULL(UOH.ProvinceId, 0), @DefProvince = ISNULL(UOH.DistrictId, 0),
+       @DefCity = ISNULL(UOH.LLGId, 0), @DefOffice = ISNULL(UOH.SDPId, 0)
+FROM [admin].[UserOrganization] UO WITH (NOLOCK)
+INNER JOIN [org].[OrganizationHierarchy] UOH WITH (NOLOCK)
+    ON UO.TenantId = UOH.TenantId AND UO.BussinessUnitId = UOH.OrgId
+WHERE UO.TenantId = {$tenantId} AND UO.UserId = {$defaultForUserId} AND UO.IsDefault = 1;
+";
+            $conditions[] = '(
+    @HasDefault = 0
+    OR (@DefOffice <> 0 AND X.SDPId = @DefOffice)
+    OR (@DefOffice = 0 AND @DefCity <> 0 AND X.LLGId = @DefCity)
+    OR (@DefOffice = 0 AND @DefCity = 0 AND @DefProvince <> 0 AND X.DistrictId = @DefProvince)
+    OR (@DefOffice = 0 AND @DefCity = 0 AND @DefProvince = 0 AND X.ProvinceId = @DefRegion)
+)';
         }
         if ($sqlWhere !== null && $sqlWhere !== '') {
             $conditions[] = '('.str_replace("''", "'", $sqlWhere).')';
@@ -133,7 +130,8 @@ class ErpWarehouseDetailsQuery
             $paging = "\nOFFSET {$offset} ROWS FETCH NEXT {$perPage} ROWS ONLY";
         }
 
-        return 'SELECT X.*'.$totalColumn."\nFROM ".self::innerSql($tenantId, $orgId).$where."\n".self::ORDER_BY.$paging;
+        return $declare.'SELECT X.*'.$totalColumn."\nFROM ".self::innerSql($tenantId, $orgId).$where."\n".self::ORDER_BY.$paging
+            .($declare !== '' ? "\nOPTION (RECOMPILE)" : '');
     }
 
     private static function intList(?string $ids): ?string

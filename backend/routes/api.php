@@ -12,6 +12,8 @@ use App\Http\Controllers\ReportTemplateController;
 use App\Http\Controllers\RequisitionReportController;
 use App\Http\Controllers\StockDetailReportController;
 use App\Http\Controllers\WarehouseDetailsReportController;
+use App\Http\Controllers\UserStatusReportController;
+use App\Http\Controllers\OrgHierarchyReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -40,4 +42,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/reports/warehouse-details/data', [WarehouseDetailsReportController::class, 'show']);
     Route::get('/reports/filters/locations', [ReportFilterOptionsController::class, 'locations']);
+    Route::get('/reports/user-status/data', [UserStatusReportController::class, 'show']);
+    Route::get('/reports/org-hierarchy/data', [OrgHierarchyReportController::class, 'show']);
 });

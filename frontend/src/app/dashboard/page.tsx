@@ -25,6 +25,8 @@ import { DispenseReport } from "./DispenseReport";
 import { TabularReport } from "./TabularReport";
 import { StockDetailReport } from "./StockDetailReport";
 import { WarehouseDetailsReport } from "./WarehouseDetailsReport";
+import { UserStatusReport } from "./UserStatusReport";
+import { OrgHierarchyReport } from "./OrgHierarchyReport";
 import { downloadReportPdf } from "./reportPdf";
 
 type ReportBase = {
@@ -306,6 +308,30 @@ type WarehouseDetailsReportEntry = {
     reportKey: string;
 };
 
+type UserStatusReportEntry = {
+    kind: "user-status-report";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
+
+type OrgHierarchyReportEntry = {
+    kind: "org-hierarchy-report";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
+
 type NearExpiryReportEntry = {
   kind: "near-expiry";
   id: string;
@@ -359,7 +385,18 @@ type PoolReport =
   | StockDetailReportEntry
   | DispenseReportEntry
   | ReceiveReportEntry
-  | WarehouseDetailsReportEntry;
+    | WarehouseDetailsReportEntry
+    | UserStatusReportEntry
+    | OrgHierarchyReportEntry;
+
+// report key for conditioned filter
+const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report"];
+const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report"];
+const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report"];
+const forDateRange_list = ["stock-detail", "dispense"];
+const forFiscalYear_list = ["stock-status"];
+
+// ===============
 
 const STOCK_STATUS_HEADER: Array<{ label: string; key: keyof StockStatusLineItem }> = [
   { label: "Region", key: "provinceEng" },
@@ -616,7 +653,29 @@ const REPORTS: PoolReport[] = [
       submittedBy: "System",
       submittedOn: "2026-11-17",
       reportKey: "warehouse-detail-report",
-  },
+   },
+   {
+       kind: "user-status-report",
+       id: "RPT-USR-001",
+       title: "User Status Report",
+       type: "User Status",
+       facility: "DOH Central Warehouse",
+       period: "Current",
+       submittedBy: "System",
+       submittedOn: "2026-11-18",
+       reportKey: "user-status-report",
+    },
+    {
+        kind: "org-hierarchy-report",
+        id: "RPT-ORG-001",
+        title: "Organization Hierarchy Detail",
+        type: "Organization",
+        facility: "DOH Central Warehouse",
+        period: "Current",
+        submittedBy: "System",
+        submittedOn: "2026-11-18",
+        reportKey: "org-hierarchy-report",
+    },
 ];
 
 async function loadImageAsSmallDataUrl(url: string, maxSize: number): Promise<string> {
@@ -870,7 +929,8 @@ const REPORT_HUE: Record<string, { base: string; soft: string }> = {
   "in-transit": { base: "var(--hue-amber)", soft: "var(--hue-amber-soft)" },
   "requisition-summary": { base: "var(--hue-rose)", soft: "var(--hue-rose-soft)" },
   ptr: { base: "var(--hue-rose)", soft: "var(--hue-rose-soft)" },
-  "warehouse-detail-report": { base: "var(--hue-sky)", soft: "var(--hue-sky-soft)" },
+    "warehouse-detail-report": { base: "var(--hue-sky)", soft: "var(--hue-sky-soft)" },
+    "org-hierarchy-report": { base: "var(--hue-teal)", soft: "var(--hue-teal-soft)" },
 };
 
 function hueFor(kind: string): { base: string; soft: string } {
@@ -902,6 +962,10 @@ export default function Dashboard() {
 
   const [warehouseDetailsRun, setWarehouseDetailsRun] = useState<RunScope | null>(null);
   const [warehouseDetailsPage, setWarehouseDetailsPage] = useState(1);
+  const [userStatusRun, setUserStatusRun] = useState<RunScope | null>(null);
+  const [userStatusPage, setUserStatusPage] = useState(1);
+  const [orgHierarchyRun, setOrgHierarchyRun] = useState<RunScope | null>(null);
+  const [orgHierarchyPage, setOrgHierarchyPage] = useState(1);
 
   const [stockDetailRun, setStockDetailRun] = useState<RunScope | null>(null);
   const [dispenseRun, setDispenseRun] = useState<RunScope | null>(null);
@@ -1069,6 +1133,8 @@ export default function Dashboard() {
 
     setWarehouseDetailsRun(null);
     setWarehouseDetailsPage(1);
+    setUserStatusRun(null)
+    setUserStatusPage(1);
   }
 
   if (selectedId !== stockStatusResetKey) {
@@ -1265,7 +1331,11 @@ export default function Dashboard() {
       case "near-expiry":
           return remoteNearExpiryTemplateId;
       case "warehouse-detail-report":
-          return null;
+            return null;
+      case "user-status-report":
+            return null;
+      case "org-hierarchy-report":
+           return null;
       case "stock-detail":
         return remoteStockDetailTemplateId;
       case "dispense":
@@ -1693,9 +1763,8 @@ export default function Dashboard() {
                     selectedReport.kind === "stock-status" ||
                     selectedReport.kind === "near-expiry" ||
                     selectedReport.kind === "stock-detail" ||
-                    selectedReport.kind === "dispense" ||
-                       isReceiveKind(selectedReport.kind) ||
-                       selectedReport.kind === "warehouse-detail-report" ) && (
+                    selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report"
+                  ) && (
                     <button
                       onClick={() => {
 
@@ -1767,6 +1836,22 @@ export default function Dashboard() {
                         } else if (selectedReport.kind === "warehouse-detail-report") {
                             setWarehouseDetailsPage(1);
                             setWarehouseDetailsRun({
+                                templateId: null,
+                                filters: reportFilters,
+                                dateFrom: null,
+                                dateTo: null,
+                            });
+                        } else if (selectedReport.kind === "user-status-report") {
+                            setUserStatusPage(1);
+                            setUserStatusRun({
+                                templateId: null,
+                                filters: reportFilters,
+                                dateFrom: null,
+                                dateTo: null,
+                            });
+                        } else if (selectedReport.kind === "org-hierarchy-report") {
+                            setOrgHierarchyPage(1);
+                            setOrgHierarchyRun({
                                 templateId: null,
                                 filters: reportFilters,
                                 dateFrom: null,
@@ -1870,19 +1955,26 @@ export default function Dashboard() {
                 </div>
               </div>
 
+              
               {activeTemplateId !== undefined && (
-                  <ReportFilterPanel
+                  <ReportFilterPanel    
+                                    
+                    //showPeriod={selectedReport.kind !== "stock-status" && selectedReport.kind !== "warehouse-detail-report"}
+                    //showProduct={selectedReport.kind !== "warehouse-detail-report"}
+                    //showLocations={selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report"}
+                    //showDateRange={
+                    //    selectedReport.kind === "stock-detail" ||
+                    //    selectedReport.kind === "dispense" ||
+                    //    isReceiveKind(selectedReport.kind)
+                    //}
+                    //showFiscalYear={selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind)}
 
-
-                    showPeriod={selectedReport.kind !== "stock-status" && selectedReport.kind !== "warehouse-detail-report"}
-                    showProduct={selectedReport.kind !== "warehouse-detail-report"}
-                    showLocations={selectedReport.kind === "warehouse-detail-report"}
-                    showDateRange={
-                      selectedReport.kind === "stock-detail" ||
-                      selectedReport.kind === "dispense" ||
-                      isReceiveKind(selectedReport.kind)
-                    }
-                    showFiscalYear={selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind)}
+                    showPeriod={!forPeriod_list.includes(selectedReport.kind)}
+                    showProduct={!forProduct_list.includes(selectedReport.kind)}
+                    showLocations={forLocation_list.includes(selectedReport.kind)}
+                    showDateRange={forDateRange_list.includes(selectedReport.kind) || isReceiveKind(selectedReport.kind)}
+                    showFiscalYear={forFiscalYear_list.includes(selectedReport.kind) || isReceiveKind(selectedReport.kind)}
+                    
                     filters={reportFilters}
                     onChange={(next) => {
                       setReportFilters(next);
@@ -2085,6 +2177,20 @@ export default function Dashboard() {
                      page={warehouseDetailsPage}
                      onPageChange={setWarehouseDetailsPage}
                   />
+              ) : selectedReport.kind === "user-status-report" ? (
+
+                  <UserStatusReport
+                      run={userStatusRun}
+                      page={userStatusPage}
+                      onPageChange={setUserStatusPage}
+                  />
+              ) : selectedReport.kind === "org-hierarchy-report" ? (
+
+                    <OrgHierarchyReport
+                      run={orgHierarchyRun}
+                      page={orgHierarchyPage}
+                      onPageChange={setOrgHierarchyPage}
+                   />
               ) : (
 
                 <PropertyTransferReport />
