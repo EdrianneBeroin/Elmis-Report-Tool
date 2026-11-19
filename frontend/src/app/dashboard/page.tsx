@@ -32,6 +32,7 @@ import { FundingSourceReport } from "./FundingSourceReport";
 import { ProgrammeReport } from "./ProgrammeReport";
 import { ManufacturerReport } from "./ManufacturerReport";
 import { PurchaseReturnReport } from "./PurchaseReturnReport";
+import { VendorReport } from "./VendorReport";
 
 type ReportBase = {
   id: string;
@@ -379,6 +380,17 @@ type PurchaseReturnReportEntry = {
     submittedOn: string;
     reportKey: string;
 };
+type VendorReportEntry = {
+    kind: "vendor-info-report";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
 
 type NearExpiryReportEntry = {
   kind: "near-expiry";
@@ -439,7 +451,8 @@ type PoolReport =
     | FundingSourceInfoEntry
     | ProgrammeInfoEntry
     | ManufacturerReportEntry
-    | PurchaseReturnReportEntry;
+    | PurchaseReturnReportEntry
+    | VendorReportEntry;
 
 // report key for conditioned filter
 const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report"];
@@ -448,7 +461,7 @@ const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-
 const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report"];
 const forFiscalYear_list = ["dispense"];
 
-const forNoFilter_list = ["funding-source-info", "programme-info-report", "manufacturer-report"];
+const forNoFilter_list = ["funding-source-info", "programme-info-report", "manufacturer-report", "vendor-info-report"];
 
 // ===============
 
@@ -774,6 +787,17 @@ const REPORTS: PoolReport[] = [
         submittedOn: "2026-11-19",
         reportKey: "purchase-return-report",
     },
+    {
+        kind: "vendor-info-report",
+        id: "RPT-VIR-001",
+        title: "Supplier Information Report",
+        type: "Information",
+        facility: "DOH Central Warehouse",
+        period: "Current",
+        submittedBy: "System",
+        submittedOn: "2026-11-20",
+        reportKey: "vendor-info-report",
+    },
 ];
 
 async function loadImageAsSmallDataUrl(url: string, maxSize: number): Promise<string> {
@@ -1064,12 +1088,13 @@ export default function Dashboard() {
   const [userStatusPage, setUserStatusPage] = useState(1);
   const [orgHierarchyRun, setOrgHierarchyRun] = useState<RunScope | null>(null);
   const [orgHierarchyPage, setOrgHierarchyPage] = useState(1);
-  const [purchaseReturnRun, setpurchaseReturRun] = useState<RunScope | null>(null);
-  const [purchaseReturnPage, setpurchaseReturPage] = useState(1);
+  const [purchaseReturnRun, setpurchaseReturnRun] = useState<RunScope | null>(null);
+  const [purchaseReturnPage, setpurchaseReturnPage] = useState(1);
 
   const [fundingSourceRun, setFundingSourceRun] = useState<number | null>(null);
   const [programmeRun, setProgrammeRun] = useState<number | null>(null);
   const [manufacturerInfoRun, setmanufacturerInfoRun] = useState<number | null>(null);
+  const [vendorInfoRun, setvendorInfoRun] = useState<number | null>(null);
 
   const [stockDetailRun, setStockDetailRun] = useState<RunScope | null>(null);
   const [dispenseRun, setDispenseRun] = useState<RunScope | null>(null);
@@ -1239,8 +1264,8 @@ export default function Dashboard() {
     setWarehouseDetailsPage(1);
     setUserStatusRun(null)
     setUserStatusPage(1);
-    setpurchaseReturRun(null)
-    setpurchaseReturPage(1);
+    setpurchaseReturnRun(null)
+    setpurchaseReturnPage(1);
   }
 
   if (selectedId !== stockStatusResetKey) {
@@ -1450,6 +1475,8 @@ export default function Dashboard() {
             return null;
       case "purchase-return-report":
             return null;
+      case "vendor-info-report":
+             return null;
       case "stock-detail":
         return remoteStockDetailTemplateId;
       case "dispense":
@@ -1877,7 +1904,7 @@ export default function Dashboard() {
                     selectedReport.kind === "stock-status" ||
                     selectedReport.kind === "near-expiry" ||
                                           selectedReport.kind === "stock-detail" ||
-                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report" || selectedReport.kind === "purchase-return-report"
+                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report" || selectedReport.kind === "purchase-return-report" || selectedReport.kind === "vendor-info-report"
                   ) && (
                     <button
                       onClick={() => {
@@ -1972,8 +1999,8 @@ export default function Dashboard() {
                                 dateTo: null,
                             });
                         } else if (selectedReport.kind === "purchase-return-report") {
-                            setpurchaseReturPage(1);
-                            setpurchaseReturRun({
+                            setpurchaseReturnPage(1);
+                            setpurchaseReturnRun({
                                 templateId: null,
                                 filters: reportFilters,
                                 dateFrom: null,
@@ -1984,8 +2011,11 @@ export default function Dashboard() {
                         } else if (selectedReport.kind === "programme-info-report") {
                             setProgrammeRun(Date.now());
                         } else if (selectedReport.kind === "manufacturer-report") {
-                             setmanufacturerInfoRun(Date.now());
+                            setmanufacturerInfoRun(Date.now());
+                        } else if (selectedReport.kind === "vendor-info-report") {
+                            setvendorInfoRun(Date.now());
                         }
+
                           else {
                           setNearExpiryPage(1);
                           setNearExpiryRun({
@@ -2324,29 +2354,32 @@ export default function Dashboard() {
 
                     <FundingSourceReport
                       run={fundingSourceRun}
-                      //page={orgHierarchyPage}
-                      //onPageChange={setOrgHierarchyPage}
+                      
                     />
               ) : selectedReport.kind === "programme-info-report" ? (
 
                       <ProgrammeReport
                           run={programmeRun}
-                  //page={orgHierarchyPage}
-                  //onPageChange={setOrgHierarchyPage}
+                  
                   />
               ) : selectedReport.kind === "manufacturer-report" ? (
 
                      <ManufacturerReport
                          run={manufacturerInfoRun}
-                 //page={orgHierarchyPage}
-                 //onPageChange={setOrgHierarchyPage}
+                
                  />
+              ) : selectedReport.kind === "vendor-info-report" ? (
+
+                  <VendorReport
+                      run={vendorInfoRun}
+                 
+                    />
               ) : selectedReport.kind === "purchase-return-report" ? (
               
                       <PurchaseReturnReport
                         run={purchaseReturnRun}
                         page={purchaseReturnPage}
-                        onPageChange={setpurchaseReturPage}
+                        onPageChange={setpurchaseReturnPage}
                    />
               ) : (
 

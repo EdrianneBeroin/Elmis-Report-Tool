@@ -17,12 +17,7 @@ class ErpReportTemplateDirectory
         'in-transit' => 6373,
         'requisition-summary' => 6303,
         'warehouse-details' => 6071,
-        'user-status' => 6341,
-        'org-hierarchy' => 6305,
-        'funding-source' => 9043,
-		'programme' => 9041,
-		'manufacturer' => 9042,
-        'purchase-return' => 6372,
+        
     ];
 
     public static function formIdFor(string $reportKey): ?int

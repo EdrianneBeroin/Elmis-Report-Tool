@@ -1030,6 +1030,49 @@ export async function fetchPurchaseReturnReportData(
     };
 }
 
+export type VendorLine = {
+    id: string | null;
+    type: string | null;
+    code: string | null;
+    name: string | null;
+    createdDate: string | null;
+    releasedDate: string | null;
+    docStatus: string | null;
+    createdUser: string | null;
+    status: string | null;
+    currency: string | null;
+    group: string | null;
+    website: string | null;
+    searchTag: string | null;
+    assetServiceProvider: string | null;
+    contactName: string | null;
+    phone1: string | null;
+    phone2: string | null;
+    mobile: string | null;
+    fax: string | null;
+    email: string | null;
+    designation: string | null;
+    address: string | null;
+    taxRegistrationNo: string | null;
+};
+
+export type VendorData = {
+    items: VendorLine[];
+    extractedOn: string | null;
+    extractedAt: string | null;
+};
+
+export async function fetchVendorReportData(): Promise<VendorData> {
+    const response = await apiFetch(`/api/reports/vendor/data`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    return {
+        items: data.items as VendorLine[],
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        extractedAt: (data.extracted_at ?? null) as string | null,
+    };
+}
+
+
 
 
 
