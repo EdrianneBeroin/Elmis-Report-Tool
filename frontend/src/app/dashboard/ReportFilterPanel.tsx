@@ -382,7 +382,8 @@ function LookupMultiSelect({
               </span>
             )}
             {!loading &&
-              results.map((item) => (
+               //results.map((item) => (
+              results.filter((r, i, all) => all.findIndex((x) => x.key === r.key) === i).map((item) => (
                 <label
                   key={item.key}
                   className="flex items-start gap-2 px-1 py-1 cursor-pointer text-xs rounded-md hover:opacity-80"

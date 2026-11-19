@@ -97,12 +97,16 @@ export async function downloadOrgHierarchyPdf({
                 doc.line(data.cell.x, data.cell.y + data.cell.height, data.cell.x + data.cell.width, data.cell.y + data.cell.height);
             }
         },
+        didDrawPage: (data) => {
+            doc.setLineWidth(0.3);
+            doc.line(MARGIN, data.cursor!.y + 1, pageWidth - MARGIN, data.cursor!.y + 1);
+        },
     });
 
     // Closing line under the last row.
-    const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
-    doc.setLineWidth(0.3);
-    doc.line(MARGIN, finalY + 1, pageWidth - MARGIN, finalY + 1);
+    //const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+    //doc.setLineWidth(0.3);
+    //doc.line(MARGIN, finalY + 1, pageWidth - MARGIN, finalY + 1);
 
     // 3. Page numbers.
     const pageCount = doc.getNumberOfPages();

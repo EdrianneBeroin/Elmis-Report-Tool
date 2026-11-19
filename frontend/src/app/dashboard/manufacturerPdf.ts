@@ -97,9 +97,14 @@ export async function downloadManufacturerPdf({
                 doc.line(x, y + height, x + width, y + height);
             }
             // Box bottom under the last row.
-            if (data.section === "body" && data.row.index === rows.length - 1) {
-                doc.line(x, y + height, x + width, y + height);
-            }
+            //if (data.section === "body" && data.row.index === rows.length - 1) {
+            //    doc.line(x, y + height, x + width, y + height);
+            //}
+        },
+        didDrawPage: (data) => {
+            doc.setDrawColor(0);
+            doc.setLineWidth(0.25);
+            doc.line(MARGIN, data.cursor!.y, MARGIN + tableWidth, data.cursor!.y);
         },
     });
 

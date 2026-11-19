@@ -446,7 +446,7 @@ const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-
 const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report"];
 const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report"];
 const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report"];
-const forFiscalYear_list = ["stock-status"];
+const forFiscalYear_list = ["dispense"];
 
 const forNoFilter_list = ["funding-source-info", "programme-info-report", "manufacturer-report"];
 
