@@ -31,6 +31,7 @@ import { downloadReportPdf } from "./reportPdf";
 import { FundingSourceReport } from "./FundingSourceReport";
 import { ProgrammeReport } from "./ProgrammeReport";
 import { ManufacturerReport } from "./ManufacturerReport";
+import { PurchaseReturnReport } from "./PurchaseReturnReport";
 
 type ReportBase = {
   id: string;
@@ -367,6 +368,17 @@ type ManufacturerReportEntry = {
     submittedOn: string;
     reportKey: string;
 };
+type PurchaseReturnReportEntry = {
+    kind: "purchase-return-report";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
 
 type NearExpiryReportEntry = {
   kind: "near-expiry";
@@ -426,13 +438,14 @@ type PoolReport =
     | OrgHierarchyReportEntry
     | FundingSourceInfoEntry
     | ProgrammeInfoEntry
-    | ManufacturerReportEntry;
+    | ManufacturerReportEntry
+    | PurchaseReturnReportEntry;
 
 // report key for conditioned filter
-const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report"];
-const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report"];
-const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report"];
-const forDateRange_list = ["stock-detail", "dispense"];
+const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report"];
+const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report"];
+const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report"];
+const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report"];
 const forFiscalYear_list = ["stock-status"];
 
 const forNoFilter_list = ["funding-source-info", "programme-info-report", "manufacturer-report"];
@@ -750,6 +763,17 @@ const REPORTS: PoolReport[] = [
         submittedOn: "2026-11-18",
         reportKey: "manufacturer-report",
     },
+    {
+        kind: "purchase-return-report",
+        id: "RPT-PRR-001",
+        title: "Purchase Return Report",
+        type: "Purchase Return",
+        facility: "DOH Central Warehouse",
+        period: "Current",
+        submittedBy: "System",
+        submittedOn: "2026-11-19",
+        reportKey: "purchase-return-report",
+    },
 ];
 
 async function loadImageAsSmallDataUrl(url: string, maxSize: number): Promise<string> {
@@ -1040,6 +1064,8 @@ export default function Dashboard() {
   const [userStatusPage, setUserStatusPage] = useState(1);
   const [orgHierarchyRun, setOrgHierarchyRun] = useState<RunScope | null>(null);
   const [orgHierarchyPage, setOrgHierarchyPage] = useState(1);
+  const [purchaseReturnRun, setpurchaseReturRun] = useState<RunScope | null>(null);
+  const [purchaseReturnPage, setpurchaseReturPage] = useState(1);
 
   const [fundingSourceRun, setFundingSourceRun] = useState<number | null>(null);
   const [programmeRun, setProgrammeRun] = useState<number | null>(null);
@@ -1213,6 +1239,8 @@ export default function Dashboard() {
     setWarehouseDetailsPage(1);
     setUserStatusRun(null)
     setUserStatusPage(1);
+    setpurchaseReturRun(null)
+    setpurchaseReturPage(1);
   }
 
   if (selectedId !== stockStatusResetKey) {
@@ -1419,6 +1447,8 @@ export default function Dashboard() {
       case "programme-info-report":
             return null;
       case "manufacturer-report":
+            return null;
+      case "purchase-return-report":
             return null;
       case "stock-detail":
         return remoteStockDetailTemplateId;
@@ -1846,8 +1876,8 @@ export default function Dashboard() {
                   {(selectedReport.kind === "a10" ||
                     selectedReport.kind === "stock-status" ||
                     selectedReport.kind === "near-expiry" ||
-                    selectedReport.kind === "stock-detail" ||
-                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report"
+                                          selectedReport.kind === "stock-detail" ||
+                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report" || selectedReport.kind === "purchase-return-report"
                   ) && (
                     <button
                       onClick={() => {
@@ -1936,6 +1966,14 @@ export default function Dashboard() {
                         } else if (selectedReport.kind === "org-hierarchy-report") {
                             setOrgHierarchyPage(1);
                             setOrgHierarchyRun({
+                                templateId: null,
+                                filters: reportFilters,
+                                dateFrom: null,
+                                dateTo: null,
+                            });
+                        } else if (selectedReport.kind === "purchase-return-report") {
+                            setpurchaseReturPage(1);
+                            setpurchaseReturRun({
                                 templateId: null,
                                 filters: reportFilters,
                                 dateFrom: null,
@@ -2303,6 +2341,13 @@ export default function Dashboard() {
                  //page={orgHierarchyPage}
                  //onPageChange={setOrgHierarchyPage}
                  />
+              ) : selectedReport.kind === "purchase-return-report" ? (
+              
+                      <PurchaseReturnReport
+                        run={purchaseReturnRun}
+                        page={purchaseReturnPage}
+                        onPageChange={setpurchaseReturPage}
+                   />
               ) : (
 
                 <PropertyTransferReport />

@@ -22,6 +22,7 @@ class ErpReportTemplateDirectory
         'funding-source' => 9043,
 		'programme' => 9041,
 		'manufacturer' => 9042,
+        'purchase-return' => 6372,
     ];
 
     public static function formIdFor(string $reportKey): ?int

@@ -989,6 +989,46 @@ export async function fetchManufacturerReportData(): Promise<ManufacturerData> {
     };
 }
 
+export type PurchaseReturnLine = {
+    returnNo: string | null; returnDate: string | null; vendorCode: string | null; vendorName: string | null;
+    description: string | null; referenceNo: string | null; programmeCode: string | null; programme: string | null;
+    donorCode: string | null; donorName: string | null; currencyCode: string | null; contractNo: string | null;
+    warehouseCode: string | null; warehouseName: string | null; productCode: string | null; productDesc: string | null;
+    productGroup: string | null; uom: string | null; batchNo: string | null; lotNo: string | null;
+    qty: number | null; unitPrice: number | null; totalCost: number | null; packingUnit: string | null; packQty: number | null;
+    returnReason: string | null; remark: string | null; baseDocNo: string | null; tranStatus: string | null;
+    distributionType: string | null; hfType: string | null; region: string | null; province: string | null;
+    city: string | null; office: string | null; transporter: string | null; vehicleNo: string | null; driverName: string | null;
+};
+
+export type PurchaseReturnData = {
+    items: PurchaseReturnLine[];
+    extractedOn: string | null;
+    period: { fromDate: string; toDate: string } | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchPurchaseReturnReportData(
+    filters?: ReportFilters,
+    page = 1,
+    perPage?: number
+): Promise<PurchaseReturnData> {
+    const params = new URLSearchParams();
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    applyFilters(params, filters);
+
+    const response = await apiFetch(`/api/reports/purchase-return/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: data.items as PurchaseReturnLine[],
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        period: data.period ? { fromDate: data.period.from_date, toDate: data.period.to_date } : null,
+        pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+    };
+}
 
 
 
