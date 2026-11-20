@@ -417,7 +417,7 @@ type DispenseReportEntry = {
 };
 
 type ReceiveReportEntry = {
-  kind: "pending-receive" | "receive-status" | "in-transit" | "requisition-summary";
+  kind: "pending-receive" | "receive-status" | "dispose-detail" | "batch-wise-statement" | "in-transit" | "requisition-summary";
   id: string;
   title: string;
   type: string;
@@ -425,13 +425,15 @@ type ReceiveReportEntry = {
   period: string;
   submittedBy: string;
   submittedOn: string;
-  reportKey: "pending-receive" | "receive-status" | "in-transit" | "requisition-summary";
+  reportKey: "pending-receive" | "receive-status" | "dispose-detail" | "batch-wise-statement" | "in-transit" | "requisition-summary";
 };
 
 function isReceiveKind(kind: string | undefined): kind is ReceiveReportEntry["kind"] {
   return (
     kind === "pending-receive" ||
     kind === "receive-status" ||
+    kind === "dispose-detail" ||
+    kind === "batch-wise-statement" ||
     kind === "in-transit" ||
     kind === "requisition-summary"
   );
@@ -455,11 +457,13 @@ type PoolReport =
     | VendorReportEntry;
 
 // report key for conditioned filter
-const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report"];
+const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report", "batch-wise-statement"];
 const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report"];
 const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report"];
 const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report"];
 const forFiscalYear_list = ["dispense"];
+// covers a whole fiscal year, so only the fiscal year picker is shown
+const forFiscalYearOnly_list = ["batch-wise-statement"];
 
 const forNoFilter_list = ["funding-source-info", "programme-info-report", "manufacturer-report", "vendor-info-report"];
 
@@ -691,13 +695,35 @@ const REPORTS: PoolReport[] = [
   {
     kind: "receive-status",
     id: "RPT-RCV-002",
-    title: "Commodity Receive Status Detailed Report",
-    type: "Commodity Receive Status (Detailed)",
+    title: "Commodity Receive Status Detailed",
+    type: "Commodity Receive Status Detailed",
     facility: "DOH Central Warehouse",
     period: "Current",
     submittedBy: "System",
     submittedOn: "2026-11-12",
     reportKey: "receive-status",
+  },
+  {
+    kind: "dispose-detail",
+    id: "RPT-DPS-001",
+    title: "Commodity Dispose Detail",
+    type: "Commodity Dispose Detail",
+    facility: "DOH Central Warehouse",
+    period: "Current",
+    submittedBy: "System",
+    submittedOn: "2026-11-20",
+    reportKey: "dispose-detail",
+  },
+  {
+    kind: "batch-wise-statement",
+    id: "RPT-BWS-001",
+    title: "Batch Wise Statement",
+    type: "Batch Wise Statement",
+    facility: "DOH Central Warehouse",
+    period: "Current",
+    submittedBy: "System",
+    submittedOn: "2026-11-20",
+    reportKey: "batch-wise-statement",
   },
   {
     kind: "ptr",
@@ -1048,6 +1074,8 @@ const REPORT_HUE: Record<string, { base: string; soft: string }> = {
   dispense: { base: "var(--hue-violet)", soft: "var(--hue-violet-soft)" },
   "pending-receive": { base: "var(--hue-teal)", soft: "var(--hue-teal-soft)" },
   "receive-status": { base: "var(--hue-sky)", soft: "var(--hue-sky-soft)" },
+  "dispose-detail": { base: "var(--hue-rose)", soft: "var(--hue-rose-soft)" },
+  "batch-wise-statement": { base: "var(--hue-violet)", soft: "var(--hue-violet-soft)" },
   "in-transit": { base: "var(--hue-amber)", soft: "var(--hue-amber-soft)" },
   "requisition-summary": { base: "var(--hue-rose)", soft: "var(--hue-rose-soft)" },
   ptr: { base: "var(--hue-rose)", soft: "var(--hue-rose-soft)" },
@@ -1199,6 +1227,8 @@ export default function Dashboard() {
         selectedReport.kind !== "dispense" &&
         selectedReport.kind !== "pending-receive" &&
         selectedReport.kind !== "receive-status" &&
+        selectedReport.kind !== "dispose-detail" &&
+        selectedReport.kind !== "batch-wise-statement" &&
         selectedReport.kind !== "in-transit" &&
         selectedReport.kind !== "requisition-summary")
     ) {
@@ -1483,6 +1513,8 @@ export default function Dashboard() {
         return remoteDispenseTemplateId;
       case "pending-receive":
       case "receive-status":
+      case "dispose-detail":
+      case "batch-wise-statement":
       case "in-transit":
       case "requisition-summary":
         return remoteReceiveTemplateId;
@@ -1915,6 +1947,8 @@ export default function Dashboard() {
 
 
                         const hasScope =
+                          // the fiscal year counts as the filter, as in v3
+                          forFiscalYearOnly_list.includes(selectedReport.kind) ||
                           (activeTemplateId ?? 0) > 0 ||
                           (user?.warehouse_id ?? null) !== null ||
                           reportFilters.periodId != null ||
@@ -2131,7 +2165,10 @@ export default function Dashboard() {
                     showPeriod={!forPeriod_list.includes(selectedReport.kind)}
                     showProduct={!forProduct_list.includes(selectedReport.kind)}
                     showLocations={forLocation_list.includes(selectedReport.kind)}
-                    showDateRange={forDateRange_list.includes(selectedReport.kind) || isReceiveKind(selectedReport.kind)}
+                    showDateRange={
+                      forDateRange_list.includes(selectedReport.kind) ||
+                      (isReceiveKind(selectedReport.kind) && !forFiscalYearOnly_list.includes(selectedReport.kind))
+                    }
                     showFiscalYear={forFiscalYear_list.includes(selectedReport.kind) || isReceiveKind(selectedReport.kind)}
                     
                     filters={reportFilters}

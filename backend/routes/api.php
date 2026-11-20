@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\A10ReportController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\BatchWiseStatementController;
 use App\Http\Controllers\CurrentStockStatusController;
 use App\Http\Controllers\DispenseReportController;
+use App\Http\Controllers\DisposeDetailReportController;
 use App\Http\Controllers\NearExpiryReportController;
 use App\Http\Controllers\PropertyTransferReportController;
 use App\Http\Controllers\ReceiveStatusReportController;
@@ -40,6 +42,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/reports/dispense/data', [DispenseReportController::class, 'show']);
     Route::get('/reports/pending-receive/data', [ReceiveStatusReportController::class, 'pending']);
     Route::get('/reports/receive-status/data', [ReceiveStatusReportController::class, 'detailed']);
+    Route::get('/reports/dispose-detail/data', [DisposeDetailReportController::class, 'show']);
+    Route::get('/reports/batch-wise-statement/data', [BatchWiseStatementController::class, 'show']);
     Route::get('/reports/in-transit/data', [RequisitionReportController::class, 'inTransit']);
     Route::get('/reports/requisition-summary/data', [RequisitionReportController::class, 'summary']);
     Route::get('/reports/property-transfer/documents', [PropertyTransferReportController::class, 'index']);

@@ -42,14 +42,22 @@ class ErpReportTemplateResolver
             $productIds = $ids !== [] ? implode(',', $ids) : null;
         }
 
-        $provinceIds = null;
-        if (! empty($filters['FillPostOrg1'])) {
+        $orgLevel = static function (int $level) use ($filters): ?string {
+            if (empty($filters['FillPostOrg1'])) {
+                return null;
+            }
             $ids = array_map(
                 static fn ($p) => (string) $p['OrgId'],
-                array_filter($filters['FillPostOrg1'], static fn ($p) => ($p['filter'] ?? 0) == 1),
+                array_filter($filters['FillPostOrg1'], static fn ($p) => ($p['filter'] ?? 0) == $level),
             );
-            $provinceIds = $ids !== [] ? implode(',', $ids) : null;
-        }
+
+            return $ids !== [] ? implode(',', $ids) : null;
+        };
+
+        $provinceIds = $orgLevel(1);
+        $districtIds = $orgLevel(2);
+        $llgIds = $orgLevel(3);
+        $sdpIds = $orgLevel(4);
 
         $vendorIds = null;
         if (! empty($filters['FillVend'])) {
@@ -78,7 +86,8 @@ class ErpReportTemplateResolver
         }
 
         if ($warehouseIds === null && $provinceIds === null && $productIds === null
-            && $vendorIds === null && $reasonIds === null) {
+            && $vendorIds === null && $reasonIds === null
+            && $districtIds === null && $llgIds === null && $sdpIds === null) {
             throw new \RuntimeException(
                 "ERP template {$erpTemplateId} resolved with no warehouse/province/product/vendor/reason scope — ".
                 'refusing to run unrestricted against the live ERP. The JsonFilters shape may have changed.'
@@ -92,6 +101,9 @@ class ErpReportTemplateResolver
             'vendorIds' => $vendorIds,
             'reasonIds' => $reasonIds,
             'provinceIds' => $provinceIds,
+            'districtIds' => $districtIds,
+            'llgIds' => $llgIds,
+            'sdpIds' => $sdpIds,
             'quarterId' => $quarterId,
             'periodId' => $periodId,
         ];

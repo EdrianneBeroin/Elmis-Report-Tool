@@ -14,6 +14,8 @@ class ErpReportTemplateDirectory
         'dispense' => 6357,
         'pending-receive' => 6309,
         'receive-status' => 9039,
+        'dispose-detail' => 6280,
+        'batch-wise-statement' => 6302,
         'in-transit' => 6373,
         'requisition-summary' => 6303,
         'warehouse-details' => 6071,

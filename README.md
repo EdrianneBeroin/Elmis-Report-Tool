@@ -17,7 +17,9 @@ database. The UI is rebuilt in Next.js, and the reports are served by a Laravel 
 | In-Transit Commodity Detail Report | `in-transit` | 6373 |
 | Requisition Summary Report | `requisition-summary` | 6303 |
 | Commodity Receive Status | `pending-receive` | 6309 |
-| Commodity Receive Status Detailed Report | `receive-status` | 9039 |
+| Commodity Receive Status Detailed | `receive-status` | 9039 |
+| Commodity Dispose Detail | `dispose-detail` | 6280 |
+| Batch Wise Statement | `batch-wise-statement` | 6302 |
 | Property Transfer Report | `property-transfer` | |
 
 The reports with a v3 form number support:

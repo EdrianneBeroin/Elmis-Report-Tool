@@ -701,6 +701,8 @@ export async function fetchDispenseReportData(
 export type TabularVariant =
   | "pending-receive"
   | "receive-status"
+  | "dispose-detail"
+  | "batch-wise-statement"
   | "in-transit"
   | "requisition-summary";
 
