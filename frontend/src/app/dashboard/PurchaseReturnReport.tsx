@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
 import { downloadReportPdf } from "./reportPdf";
+import { downloadReportCsv } from "./reportCsv";
 
 // The table's columns, used on screen AND in the PDF. To add/remove/reorder a column, change only this list.
 const COLUMNS: Array<{ key: keyof PurchaseReturnLine; label: string; numeric?: boolean; date?: boolean }> = [
@@ -111,6 +112,22 @@ export function PurchaseReturnReport({
         }
     }
 
+    // CSV carries the same rows as the PDF: every row in scope, not just the page on screen.
+    async function exportCsv() {
+        if (!run) return;
+        setPrinting(true);
+        try {
+            const all = await fetchPurchaseReturnReportData(run.filters, 1, 5000);
+            downloadReportCsv<PurchaseReturnLine>({
+                fileName: "purchase-return",
+                rows: all.items,
+                columns: COLUMNS.map((c) => ({ label: c.label, value: (r: PurchaseReturnLine) => cell(r, c) })),
+            });
+        } finally {
+            setPrinting(false);
+        }
+    }
+
     const [dismissedEmptyKey, setDismissedEmptyKey] = useState<string | null>(null);
     const emptyKey = settled && error === null && run !== null && rows.length === 0 ? requestKey : null;
 
@@ -136,6 +153,15 @@ export function PurchaseReturnReport({
                         style={buttonStyle}
                     >
                         {printing ? "Preparing…" : "Download PDF"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportCsv()}
+                        disabled={printing}
+                        className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download CSV
                     </button>
                     <button
                         type="button"

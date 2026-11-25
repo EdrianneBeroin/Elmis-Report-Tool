@@ -12,6 +12,7 @@ import {
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
 import { downloadReportPdf } from "./reportPdf";
+import { downloadReportCsv } from "./reportCsv";
 
 type Column = { key: string; label: string; numeric?: boolean; date?: boolean; percent?: boolean };
 
@@ -257,6 +258,31 @@ export function TabularReport({
     }
   }
 
+  // CSV carries the same rows as the PDF: every page in scope, not just the page on screen.
+  async function exportCsv() {
+    if (!run || exporting) return;
+    setExporting(true);
+    try {
+      const allRows: TabularRow[] = [];
+      let nextPage = 1;
+      let totalPages = 1;
+      do {
+        const chunk = await fetchTabularReportData(variant, run.templateId, run.filters, nextPage, 2000);
+        allRows.push(...chunk.items);
+        totalPages = chunk.pagination?.totalPages ?? 1;
+        nextPage += 1;
+      } while (nextPage <= totalPages);
+
+      downloadReportCsv<TabularRow>({
+        fileName: config.fileName,
+        rows: allRows,
+        columns: config.columns.map((col) => ({ label: col.label, value: (r) => cell(r, col) })),
+      });
+    } finally {
+      setExporting(false);
+    }
+  }
+
   const [dismissedEmptyKey, setDismissedEmptyKey] = useState<string | null>(null);
   const emptyKey = settled && error === null && run !== null && rows.length === 0 ? requestKey : null;
 
@@ -282,6 +308,15 @@ export function TabularReport({
             style={buttonStyle}
           >
             {exporting ? "Preparing…" : "Download PDF"}
+          </button>
+          <button
+            type="button"
+            onClick={() => exportCsv()}
+            disabled={exporting}
+            className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+            style={buttonStyle}
+          >
+            Download CSV
           </button>
           <button
             type="button"

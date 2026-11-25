@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { NoRecordsDialog } from "./NoRecordsDialog";
 import { describeApiError, fetchVendorReportData, type VendorData, type VendorLine } from "@/lib/api";
 import { downloadVendorPdf } from "./vendorPdf";
+import { downloadReportCsv } from "./reportCsv";
 
 // The table's columns on screen. To add/remove/reorder a column on screen, change only this list.
 // (The PDF has its own list in vendorPdf.ts, matching the old print.)
@@ -73,6 +74,19 @@ export function VendorReport({ run }: { run: number | null }) {
         }
     }
 
+    // CSV carries the full supplier list shown on screen.
+    function exportCsv() {
+        downloadReportCsv<VendorLine>({
+            fileName: "supplier",
+            rows,
+            columns: COLUMNS.map((c) => ({
+                label: c.label,
+                value: (r: VendorLine) =>
+                    c.key === "createdDate" || c.key === "releasedDate" ? shortDate(r[c.key]) : String(r[c.key] ?? ""),
+            })),
+        });
+    }
+
     const [dismissedRun, setDismissedRun] = useState<number | null>(null);
     const emptyRun = settled && error === null && rows.length === 0 ? run : null;
 
@@ -95,6 +109,15 @@ export function VendorReport({ run }: { run: number | null }) {
                         style={buttonStyle}
                     >
                         {printing ? "Preparing…" : "Download PDF"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportCsv()}
+                        disabled={printing}
+                        className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download CSV
                     </button>
                     <button
                         type="button"

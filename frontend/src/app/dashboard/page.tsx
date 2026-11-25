@@ -28,6 +28,7 @@ import { WarehouseDetailsReport } from "./WarehouseDetailsReport";
 import { UserStatusReport } from "./UserStatusReport";
 import { OrgHierarchyReport } from "./OrgHierarchyReport";
 import { downloadReportPdf } from "./reportPdf";
+import { downloadReportCsv } from "./reportCsv";
 import { FundingSourceReport } from "./FundingSourceReport";
 import { ProgrammeReport } from "./ProgrammeReport";
 import { ManufacturerReport } from "./ManufacturerReport";
@@ -531,6 +532,27 @@ function downloadStockStatusPdf(items: StockStatusLineItem[], mode: "save" | "pr
   });
 }
 
+// A CSV has no group headers, so the warehouse's Region/Province/City/Facility/Warehouse go on every
+// row as leading columns, followed by the product columns. Same rows as the PDF (the page on screen).
+function downloadStockStatusCsv(items: StockStatusLineItem[]) {
+  downloadReportCsv<StockStatusLineItem>({
+    fileName: "current-stock-status",
+    rows: items,
+    includeSerial: false,
+    columns: [
+      ...STOCK_STATUS_HEADER.map((f) => ({
+        label: f.label,
+        value: (r: StockStatusLineItem) => String(r[f.key] ?? ""),
+      })),
+      ...STOCK_STATUS_COLUMNS.map((c) => ({
+        label: c.label,
+        value: (r: StockStatusLineItem) =>
+          c.numeric ? (r[c.key] as number).toLocaleString() : String(r[c.key] ?? ""),
+      })),
+    ],
+  });
+}
+
 
 
 const STOCK_STATUS_COLUMNS: Array<{ label: string; key: keyof StockStatusLineItem; numeric?: boolean }> = [
@@ -569,6 +591,44 @@ const A10_COLUMNS = [
 ];
 
 const A10_QUANTITY_COL_INDEX = A10_COLUMNS.indexOf("Quantity");
+
+// One formatter per A10_COLUMNS entry, in the same order and formatting as the table on screen.
+const A10_CSV_VALUES: Array<(d: A10DisplayRow) => string> = [
+  (d) => String(d.endUser ?? ""),
+  (d) => String(d.controlNumber ?? ""),
+  (d) => String(d.source ?? ""),
+  (d) => String(d.dateDelivered ?? ""),
+  (d) => String(d.skuCode ?? ""),
+  (d) => String(d.itemDescription ?? ""),
+  (d) => String(d.batchNo ?? ""),
+  (d) => String(d.expirationDate ?? ""),
+  (d) => d.quarantineQty.toLocaleString(),
+  (d) => d.quantity.toLocaleString(),
+  (d) => String(d.unitOfMeasure ?? ""),
+  (d) => d.unitCost.toLocaleString(undefined, { minimumFractionDigits: 2 }),
+  (d) => (d.unitCost * d.quantity).toLocaleString(undefined, { minimumFractionDigits: 2 }),
+  (d) => String(d.reportingPackingUnit ?? ""),
+  (d) => (d.qtyPerPackingUnit ? String(d.qtyPerPackingUnit) : ""),
+  (d) => d.dimensions.height.toFixed(2),
+  (d) => d.dimensions.width.toFixed(2),
+  (d) => d.dimensions.length.toFixed(2),
+  (d) => d.weightKg.toFixed(4),
+  (d) => (d.totalPackagingUnits ? String(d.totalPackagingUnits) : ""),
+  (d) => d.cbm.toFixed(4),
+  (d) => String(d.stockAgingMonths ?? ""),
+  (d) => String(d.remainingShelfLife ?? ""),
+  (d) => String(d.remarks ?? ""),
+];
+
+// Same rows as the PDF (the page on screen), one CSV row per line item, without the subtotal rows.
+function downloadA10Csv(items: A10LineItem[]) {
+  downloadReportCsv<A10DisplayRow>({
+    fileName: "annex10-monthly-inventory",
+    rows: items.map(toDisplayRow),
+    includeSerial: false,
+    columns: A10_COLUMNS.map((label, i) => ({ label, value: A10_CSV_VALUES[i] })),
+  });
+}
 
 function a10GroupSubtotals(items: A10LineItem[]): number[] {
   const subtotals = new Array(items.length).fill(0);
@@ -2101,6 +2161,24 @@ export default function Dashboard() {
                       }}
                     >
                       Download PDF
+                    </button>
+                  )}
+                  {((selectedReport.kind === "a10" && effectiveA10LineItems.length > 0) ||
+                    (selectedReport.kind === "stock-status" && effectiveStockStatusItems.length > 0)) && (
+                    <button
+                      onClick={() =>
+                        selectedReport.kind === "a10"
+                          ? downloadA10Csv(effectiveA10LineItems)
+                          : downloadStockStatusCsv(effectiveStockStatusItems)
+                      }
+                      className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                      style={{
+                        borderColor: "var(--series-1)",
+                        color: "var(--series-1)",
+                        backgroundColor: "var(--hue-teal-soft)",
+                      }}
+                    >
+                      Download CSV
                     </button>
                   )}
                   {selectedReport.kind === "stock-status" &&

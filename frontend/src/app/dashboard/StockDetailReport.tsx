@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
 import { downloadReportPdf } from "./reportPdf";
+import { downloadReportCsv } from "./reportCsv";
 
 
 const COLUMNS: Array<{ key: keyof StockDetailLine; label: string; numeric?: boolean; date?: boolean }> = [
@@ -122,6 +123,23 @@ export function StockDetailReport({
     });
   }
 
+  // CSV mirrors the Download PDF for this report: the rows currently on screen.
+  function exportCsv() {
+    downloadReportCsv<StockDetailLine>({
+      fileName: "stock-detail",
+      rows,
+      columns: COLUMNS.map((col) => ({
+        label: col.label,
+        value: (r: StockDetailLine) => {
+          const v = r[col.key];
+          if (col.numeric) return money(v as number);
+          if (col.date) return shortDate(v as string | null);
+          return String(v ?? "");
+        },
+      })),
+    });
+  }
+
   const [dismissedEmptyKey, setDismissedEmptyKey] = useState<string | null>(null);
   const emptyKey = settled && error === null && run !== null && rows.length === 0 ? requestKey : null;
 
@@ -144,6 +162,18 @@ export function StockDetailReport({
             }}
           >
             Download PDF
+          </button>
+          <button
+            type="button"
+            onClick={() => exportCsv()}
+            className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+            style={{
+              borderColor: "var(--series-1)",
+              color: "var(--series-1)",
+              backgroundColor: "var(--hue-teal-soft)",
+            }}
+          >
+            Download CSV
           </button>
           <button
             type="button"

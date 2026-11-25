@@ -11,6 +11,32 @@ import {
   type PtrSignatory,
 } from "@/lib/api";
 import { downloadReportPdf } from "./reportPdf";
+import { downloadReportCsv } from "./reportCsv";
+
+// Columns shared by the Download PDF and the Download CSV, so both carry the same values.
+const PTR_COLUMNS: Array<{ label: string; value: (l: PtrLine) => string; numeric?: boolean }> = [
+  { label: "No.", value: (l) => String(l.lineNo) },
+  { label: "Source Document No.", value: (l) => String(l.sourceDocumentNo ?? "") },
+  { label: "Programme", value: (l) => String(l.programme ?? "") },
+  { label: "Product Code", value: (l) => String(l.productCode ?? "") },
+  { label: "Product Description", value: (l) => String(l.productDesc ?? "") },
+  { label: "Batch No", value: (l) => String(l.batchNo ?? "") },
+  { label: "Expiry Date", value: (l) => String(l.expiryDate ?? "") },
+  { label: "Qty", value: (l) => l.qty.toLocaleString(), numeric: true },
+  { label: "UOM", value: (l) => String(l.uom ?? "") },
+  { label: "Unit Price", value: (l) => l.unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2 }), numeric: true },
+  { label: "Amount", value: (l) => l.amount.toLocaleString(undefined, { minimumFractionDigits: 2 }), numeric: true },
+];
+
+// The CSV holds just the line items (it already has its own "No." column, so no extra SN).
+function exportPtrCsv(report: PtrReport) {
+  downloadReportCsv<PtrLine>({
+    fileName: `property-transfer_${report.header.ptrNo ?? "ptr"}`,
+    rows: report.lines,
+    columns: PTR_COLUMNS.map(({ label, value }) => ({ label, value })),
+    includeSerial: false,
+  });
+}
 
 function exportPtrPdf(report: PtrReport, total: number, mode: "save" | "print" = "save") {
   const { header, lines } = report;
@@ -19,19 +45,7 @@ function exportPtrPdf(report: PtrReport, total: number, mode: "save" | "print" =
     fileName: "property-transfer",
     mode,
     fontSize: 6,
-    columns: [
-      { label: "No.", value: (l) => String(l.lineNo) },
-      { label: "Source Document No.", value: (l) => String(l.sourceDocumentNo ?? "") },
-      { label: "Programme", value: (l) => String(l.programme ?? "") },
-      { label: "Product Code", value: (l) => String(l.productCode ?? "") },
-      { label: "Product Description", value: (l) => String(l.productDesc ?? "") },
-      { label: "Batch No", value: (l) => String(l.batchNo ?? "") },
-      { label: "Expiry Date", value: (l) => String(l.expiryDate ?? "") },
-      { label: "Qty", value: (l) => l.qty.toLocaleString(), numeric: true },
-      { label: "UOM", value: (l) => String(l.uom ?? "") },
-      { label: "Unit Price", value: (l) => l.unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2 }), numeric: true },
-      { label: "Amount", value: (l) => l.amount.toLocaleString(undefined, { minimumFractionDigits: 2 }), numeric: true },
-    ],
+    columns: PTR_COLUMNS,
     groups: [
       {
         headerFields: [
@@ -204,6 +218,18 @@ export function PropertyTransferReport() {
             }}
           >
             Download PDF
+          </button>
+          <button
+            type="button"
+            onClick={() => exportPtrCsv(report)}
+            className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+            style={{
+              borderColor: "var(--series-1)",
+              color: "var(--series-1)",
+              backgroundColor: "var(--hue-teal-soft)",
+            }}
+          >
+            Download CSV
           </button>
         </div>
       )}

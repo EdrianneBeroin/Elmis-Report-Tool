@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
 import { downloadOrgHierarchyPdf } from "./orgHierarchyPdf";
+import { downloadReportCsv } from "./reportCsv";
 
 // The table's columns on screen. To add/remove/reorder a column on screen, change only this list.
 // (The PDF has its own list in orgHierarchyPdf.ts, matching the old print.)
@@ -99,6 +100,22 @@ export function OrgHierarchyReport({
         }
     }
 
+    // CSV carries the same rows as the PDF: every row in scope, not just the page on screen.
+    async function exportCsv() {
+        if (!run) return;
+        setPrinting(true);
+        try {
+            const all = await fetchOrgHierarchyReportData(run.filters, 1, 5000);
+            downloadReportCsv<OrgHierarchyLine>({
+                fileName: "org-hierarchy",
+                rows: all.items,
+                columns: COLUMNS.map((c) => ({ label: c.label, value: (r: OrgHierarchyLine) => String(r[c.key] ?? "") })),
+            });
+        } finally {
+            setPrinting(false);
+        }
+    }
+
     const [dismissedEmptyKey, setDismissedEmptyKey] = useState<string | null>(null);
     const emptyKey = settled && error === null && run !== null && rows.length === 0 ? requestKey : null;
 
@@ -124,6 +141,15 @@ export function OrgHierarchyReport({
                         style={buttonStyle}
                     >
                         {printing ? "Preparing…" : "Download PDF"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportCsv()}
+                        disabled={printing}
+                        className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download CSV
                     </button>
                     <button
                         type="button"

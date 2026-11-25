@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
 import { downloadReportPdf } from "./reportPdf";
+import { downloadReportCsv } from "./reportCsv";
 
 // The table's columns. To add/remove/reorder a column on screen AND in the PDF, change only this list.
 const COLUMNS: Array<{ key: keyof WarehouseDetailsLine; label: string }> = [
@@ -88,6 +89,15 @@ export function WarehouseDetailsReport({
         });
     }
 
+    // CSV mirrors the Download PDF for this report: the rows currently on screen.
+    function exportCsv() {
+        downloadReportCsv<WarehouseDetailsLine>({
+            fileName: "warehouse-details",
+            rows,
+            columns: COLUMNS.map((c) => ({ label: c.label, value: (r: WarehouseDetailsLine) => String(r[c.key] ?? "") })),
+        });
+    }
+
     const [dismissedEmptyKey, setDismissedEmptyKey] = useState<string | null>(null);
     const emptyKey = settled && error === null && run !== null && rows.length === 0 ? requestKey : null;
 
@@ -112,6 +122,14 @@ export function WarehouseDetailsReport({
                         style={buttonStyle}
                     >
                         Download PDF
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportCsv()}
+                        className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download CSV
                     </button>
                     <button
                         type="button"

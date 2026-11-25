@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
 import { downloadReportPdf } from "./reportPdf";
+import { downloadReportCsv } from "./reportCsv";
 
 const BUCKETS: Array<{ key: keyof NearExpiryLine; label: string }> = [
   { key: "expiringIn1Months", label: "1 Month" },
@@ -35,6 +36,23 @@ function shortDate(iso: string | null): string {
   const [y, m, d] = iso.split("-");
   return `${m}/${d}/${y}`;
 }
+
+// Columns shared by the Download PDF and the Download CSV, so both carry the same values.
+const EXPORT_COLUMNS: Array<{ label: string; value: (r: NearExpiryLine) => string; numeric?: boolean }> = [
+  { label: "Warehouse Name", value: (r) => String(r.warehouseName ?? "") },
+  { label: "Product Description", value: (r) => String(r.productDesc ?? "") },
+  { label: "BatchNo", value: (r) => String(r.batchNo ?? "") },
+  { label: "Expiry Date", value: (r) => shortDate(r.expiryDate) },
+  { label: "VVM Stage", value: (r) => String(r.vvmStage ?? "") },
+  { label: "Qty", value: (r) => r.stockBalance.toLocaleString(), numeric: true },
+  { label: "Unit Cost", value: (r) => money(r.unitCost), numeric: true },
+  { label: "Total Cost", value: (r) => money(r.totalValue), numeric: true },
+  ...BUCKETS.map((b) => ({
+    label: b.label,
+    value: (r: NearExpiryLine) => (r[b.key] as number).toLocaleString(),
+    numeric: true,
+  })),
+];
 
 export function NearExpiryReport({
   run,
@@ -85,21 +103,7 @@ export function NearExpiryReport({
       title: "Near Expiry Report",
       mode,
       fileName: "near-expiry",
-      columns: [
-        { label: "Warehouse Name", value: (r) => String(r.warehouseName ?? "") },
-        { label: "Product Description", value: (r) => String(r.productDesc ?? "") },
-        { label: "BatchNo", value: (r) => String(r.batchNo ?? "") },
-        { label: "Expiry Date", value: (r) => shortDate(r.expiryDate) },
-        { label: "VVM Stage", value: (r) => String(r.vvmStage ?? "") },
-        { label: "Qty", value: (r) => r.stockBalance.toLocaleString(), numeric: true },
-        { label: "Unit Cost", value: (r) => money(r.unitCost), numeric: true },
-        { label: "Total Cost", value: (r) => money(r.totalValue), numeric: true },
-        ...BUCKETS.map((b) => ({
-          label: b.label,
-          value: (r: NearExpiryLine) => (r[b.key] as number).toLocaleString(),
-          numeric: true,
-        })),
-      ],
+      columns: EXPORT_COLUMNS,
       groups: [
         {
           headerFields: [
@@ -110,6 +114,15 @@ export function NearExpiryReport({
           rows,
         },
       ],
+    });
+  }
+
+  // CSV mirrors the Download PDF for this report: the rows currently on screen.
+  function exportCsv() {
+    downloadReportCsv<NearExpiryLine>({
+      fileName: "near-expiry",
+      rows,
+      columns: EXPORT_COLUMNS.map(({ label, value }) => ({ label, value })),
     });
   }
 
@@ -136,6 +149,18 @@ export function NearExpiryReport({
             }}
           >
             Download PDF
+          </button>
+          <button
+            type="button"
+            onClick={() => exportCsv()}
+            className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+            style={{
+              borderColor: "var(--series-1)",
+              color: "var(--series-1)",
+              backgroundColor: "var(--hue-teal-soft)",
+            }}
+          >
+            Download CSV
           </button>
           <button
             type="button"

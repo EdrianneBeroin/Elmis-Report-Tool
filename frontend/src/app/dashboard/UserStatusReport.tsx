@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
 import { downloadUserStatusPdf } from "./userStatusPdf";
+import { downloadReportCsv } from "./reportCsv";
 
 // The table's columns. To add/remove/reorder a column on screen AND in the PDF, change only this list.
 const COLUMNS: Array<{ key: keyof UserStatusLine; label: string }> = [
@@ -104,6 +105,28 @@ export function UserStatusReport({
         }
     }
 
+    // CSV carries the same rows as the PDF: every row in scope, not just the page on screen.
+    async function exportCsv() {
+        if (!run) return;
+        setPrinting(true);
+        try {
+            const all = await fetchUserStatusReportData(run.templateId, run.filters, 1, 5000);
+            downloadReportCsv<UserStatusLine>({
+                fileName: "user-status",
+                rows: all.items,
+                columns: COLUMNS.map((c) => ({
+                    label: c.label,
+                    value: (r: UserStatusLine) =>
+                        c.key === "lastActiveDate" || c.key === "createdDate"
+                            ? shortDate(r[c.key])
+                            : String(r[c.key] ?? ""),
+                })),
+            });
+        } finally {
+            setPrinting(false);
+        }
+    }
+
     const [dismissedEmptyKey, setDismissedEmptyKey] = useState<string | null>(null);
     const emptyKey = settled && error === null && run !== null && rows.length === 0 ? requestKey : null;
 
@@ -129,6 +152,15 @@ export function UserStatusReport({
                         style={buttonStyle}
                     >
                         {printing ? "Preparing…" : "Download PDF"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportCsv()}
+                        disabled={printing}
+                        className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download CSV
                     </button>
                     <button
                         type="button"
