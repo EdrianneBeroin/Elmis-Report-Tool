@@ -1,13 +1,9 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  fetchA10ReportData,
-  fetchCurrentStockStatusReportData,
-  type ReportPeriod,
   type ReportFilters,
-  type ReportPagination,
   describeApiError,
   fetchReportTemplates,
   fetchSession,
@@ -18,9 +14,9 @@ import {
 } from "@/lib/api";
 import { ReportFilterPanel } from "./ReportFilterPanel";
 import { PropertyTransferReport } from "./PropertyTransferReport";
-import { ReportPager } from "./ReportPager";
-import { NoRecordsDialog } from "./NoRecordsDialog";
 import { ReportList } from "./ReportList";
+import { Annex10Report, type A10Template } from "./Annex10Report";
+import { CurrentStockStatusReport } from "./CurrentStockStatusReport";
 import { NearExpiryReport } from "./NearExpiryReport";
 import { DispenseReport } from "./DispenseReport";
 import { TabularReport } from "./TabularReport";
@@ -28,8 +24,6 @@ import { StockDetailReport } from "./StockDetailReport";
 import { WarehouseDetailsReport } from "./WarehouseDetailsReport";
 import { UserStatusReport } from "./UserStatusReport";
 import { OrgHierarchyReport } from "./OrgHierarchyReport";
-import { downloadReportPdf } from "./reportPdf";
-import { downloadReportCsv } from "./reportCsv";
 import { FundingSourceReport } from "./FundingSourceReport";
 import { ProgrammeReport } from "./ProgrammeReport";
 import { ManufacturerReport } from "./ManufacturerReport";
@@ -46,225 +40,16 @@ type ReportBase = {
   submittedOn: string;
 };
 
-type A10LineItem = {
-  productId: string;
-  productCode: string;
-  productDesc: string;
-  isVaccine: boolean;
-  dosePerPatient: number;
-  doseDuration: number;
-  doseDurationType: string;
-  productGroupId: string;
-  productGroup: string;
-  packingLevelCode: string;
-  defaultUOM: string;
-  isReportingUOM: boolean;
-  packingUnit: string;
-  packingQty: number;
-  length: number;
-  lengthUom: string;
-  width: number;
-  widthUom: string;
-  height: number;
-  heightUom: string;
-  volume: number;
-  volumeUom: string;
-  netWeight: number;
-  netWeightUom: string;
-  grossWeight: number;
-  grossWeightUom: string;
-  capacity: number;
-  capacityUom: string;
-  warehouseId: string;
-  warehouseCode: string;
-  warehouseName: string;
-  balQty: number;
-  batchNo: string;
-  unitCost: number;
-  binCode: string;
-  binName: string;
-  manufactureDate: string;
-  expiryDate: string;
-  shelfLife: number;
-  qcStatus: string;
-  programmeCode: string;
-  programmeName: string;
-  sourceDocno: string;
-  sourceDocDate: string;
-  sourceDocRefDocNo1: string;
-  sourceOfSupplierConsignor: string;
-  sourceDocRefDocNo2: string;
-  sourceDocRefDocNo3: string;
-  sourceDocRefDocNo4: string;
-  sourceDocRefNo: string;
-  provinceId: string;
-  provinceEng: string;
-  provinceCode: string;
-  districtId: string;
-  districtCode: string;
-  districtEng: string;
-  llgId: string;
-  llgCode: string;
-  llgEng: string;
-  sdpId: string;
-  sdpCode: string;
-  sdpEng: string;
-  healthFacilityType: string;
-  warehouseTypeId: string;
-  warehouseType: string;
-  monthId: number;
-  yearId: number;
-  periodId: number;
-  grnDate: string;
-  stockAgingInMonths: number;
-  remainingMonthsBeforeExpire: number;
-  postDate: string;
-  receivedQty: number;
-  issuedQty: number;
-  qty: number;
-  stockValue: number;
-  seqId: number;
-  createdDate: string;
-  type: string;
-  grossWeightUomId: string;
-  qcPendingQuantity: number;
-  qcPassedQuantity: number;
-  qcFailedQuantity: number;
-  reservedQuantity: number;
-  availableForAllocationQuantity: number;
-  damagedQuantity: number;
-  quarantineQuantity: number;
-};
-
-type A10DisplayRow = {
-  endUser: string;
-  controlNumber: string;
-  source: string;
-  dateDelivered: string;
-  skuCode: string;
-  itemDescription: string;
-  batchNo: string;
-  expirationDate: string;
-  quarantineQty: number;
-  quantity: number;
-  unitOfMeasure: string;
-  unitCost: number;
-  reportingPackingUnit: string;
-  qtyPerPackingUnit: number;
-  dimensions: { height: number; width: number; length: number };
-  weightKg: number;
-  totalPackagingUnits: number;
-  cbm: number;
-  stockAgingMonths: number;
-  remainingShelfLife: string;
-  remarks: string;
-  warehouseName: string;
-};
-
 function mmddyyyyToIso(date: string): string {
   const [mm, dd, yyyy] = date.split("/");
   return `${yyyy}-${mm}-${dd}`;
 }
-
-function isoToMmddyyyy(date: string): string {
-  const [yyyy, mm, dd] = date.split("-");
-  return `${mm}/${dd}/${yyyy}`;
-}
-
-function toDisplayRow(item: A10LineItem): A10DisplayRow {
-  const quantity = item.qty || item.balQty;
-  return {
-    endUser: item.programmeName,
-    controlNumber: item.sourceDocno,
-    source: item.sourceOfSupplierConsignor,
-    dateDelivered: item.sourceDocDate,
-    skuCode: item.productCode,
-    itemDescription: item.productDesc,
-    batchNo: item.batchNo,
-    expirationDate: item.expiryDate,
-    quarantineQty: item.quarantineQuantity,
-    quantity,
-    unitOfMeasure: item.defaultUOM || item.packingUnit,
-    unitCost: item.unitCost,
-    reportingPackingUnit: item.packingUnit,
-    qtyPerPackingUnit: item.packingQty,
-    dimensions: { height: item.height, width: item.width, length: item.length },
-    weightKg: item.netWeight || item.grossWeight,
-    totalPackagingUnits: item.packingUnit ? quantity : 0,
-    cbm: item.volume,
-    stockAgingMonths: item.stockAgingInMonths,
-
-    remainingShelfLife: !item.expiryDate || item.expiryDate === "N/A" ? "N/A" : String(item.remainingMonthsBeforeExpire),
-    remarks: "",
-    warehouseName: item.warehouseName,
-  };
-}
-
-type A10Template = {
-  name: string;
-  region: string;
-  province: string;
-  cityMunicipality: string;
-  fourthFieldLabel: string;
-  fourthFieldValue: string;
-  warehouseName: string;
-  dateFrom: string;
-  dateTo: string;
-  lineItems: A10LineItem[];
-};
 
 type A10Report = ReportBase & {
   kind: "a10";
   annexLabel: string;
   reportKey: string;
   templates: A10Template[];
-};
-
-type StockStatusLineItem = {
-  productId: string;
-  productCode: string;
-  productDesc: string;
-  isVaccine: boolean;
-  batchNo: string;
-  lotNo: string;
-  warehouseId: string;
-  warehouseCode: string;
-  warehouseName: string;
-  productGroupId: string;
-  productGroup: string;
-  uom: string;
-  balanceQty: number;
-  programmeCode: string;
-  programmeName: string;
-  sdpId: string;
-  sdp: string;
-  sdpEng: string;
-  llgId: string;
-  llg: string;
-  llgEng: string;
-  districtId: string;
-  district: string;
-  districtEng: string;
-  provinceId: string;
-  province: string;
-  provinceEng: string;
-  healthFacility: string;
-  presentationDose: string;
-  vaccine: string;
-  quantityInDoses: number;
-  expiryDate: string;
-  warehouseTypeId: string;
-  warehouseType: string;
-  sourceReferenceDoc: string;
-  sourceDoc: string;
-  qcPendingQuantity: number;
-  qcPassedQuantity: number;
-  qcFailedQuantity: number;
-  reservedQuantity: number;
-  availableForAllocationQuantity: number;
-  damagedQuantity: number;
-  quarantineQuantity: number;
-  qcStatus: string;
 };
 
 type StockStatusReport = ReportBase & {
@@ -470,182 +255,6 @@ const forFiscalYearOnly_list = ["batch-wise-statement"];
 const forNoFilter_list = ["funding-source-info", "programme-info-report", "manufacturer-report", "vendor-info-report"];
 
 // ===============
-
-const STOCK_STATUS_HEADER: Array<{ label: string; key: keyof StockStatusLineItem }> = [
-  { label: "Region", key: "provinceEng" },
-  { label: "Province", key: "districtEng" },
-  { label: "City/Municipality", key: "llgEng" },
-  { label: "Health Facility", key: "sdpEng" },
-  { label: "Warehouse Name", key: "warehouseName" },
-];
-
-function StockStatusGroupHeader({ item }: { item: StockStatusLineItem }) {
-  return (
-    <div className="px-3 pt-3 pb-2 text-[11px] leading-relaxed">
-      {STOCK_STATUS_HEADER.map((f) => (
-        <div key={f.label}>
-          <span className="font-bold" style={{ color: "var(--text-primary)" }}>
-            {f.label}:
-          </span>{" "}
-          <span style={{ color: "var(--text-secondary)" }}>{String(item[f.key] ?? "")}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-
-function groupStockStatusByWarehouse(
-  items: StockStatusLineItem[]
-): Array<{ key: string; header: StockStatusLineItem; rows: StockStatusLineItem[] }> {
-  const groups: Array<{ key: string; header: StockStatusLineItem; rows: StockStatusLineItem[] }> = [];
-  for (const item of items) {
-    const key = `${item.warehouseCode}|${item.warehouseName}`;
-    const last = groups[groups.length - 1];
-    if (last && last.key === key) {
-      last.rows.push(item);
-    } else {
-      groups.push({ key, header: item, rows: [item] });
-    }
-  }
-  return groups;
-}
-
-function downloadStockStatusPdf(items: StockStatusLineItem[], mode: "save" | "print" = "save") {
-  return downloadReportPdf<StockStatusLineItem>({
-    title: "Current Stock Status Report",
-    fileName: "current-stock-status",
-    mode,
-    columns: STOCK_STATUS_COLUMNS.map((c) => ({
-      label: c.label,
-      value: (r: StockStatusLineItem) =>
-        c.numeric ? (r[c.key] as number).toLocaleString() : String(r[c.key] ?? ""),
-      numeric: c.numeric,
-    })),
-
-    groups: groupStockStatusByWarehouse(items).map((g) => ({
-      headerFields: STOCK_STATUS_HEADER.map((f) => ({
-        label: f.label,
-        value: String(g.header[f.key] ?? ""),
-      })),
-      rows: g.rows,
-    })),
-  });
-}
-
-// A CSV has no group headers, so the warehouse's Region/Province/City/Facility/Warehouse go on every
-// row as leading columns, followed by the product columns. Same rows as the PDF (the page on screen).
-function downloadStockStatusCsv(items: StockStatusLineItem[]) {
-  downloadReportCsv<StockStatusLineItem>({
-    fileName: "current-stock-status",
-    rows: items,
-    includeSerial: false,
-    columns: [
-      ...STOCK_STATUS_HEADER.map((f) => ({
-        label: f.label,
-        value: (r: StockStatusLineItem) => String(r[f.key] ?? ""),
-      })),
-      ...STOCK_STATUS_COLUMNS.map((c) => ({
-        label: c.label,
-        value: (r: StockStatusLineItem) =>
-          c.numeric ? (r[c.key] as number).toLocaleString() : String(r[c.key] ?? ""),
-      })),
-    ],
-  });
-}
-
-
-
-const STOCK_STATUS_COLUMNS: Array<{ label: string; key: keyof StockStatusLineItem; numeric?: boolean }> = [
-  { label: "Product Code", key: "productCode" },
-  { label: "Product Description", key: "productDesc" },
-  { label: "Programme", key: "programmeName" },
-  { label: "Qty", key: "balanceQty", numeric: true },
-  { label: "UOM", key: "uom" },
-];
-
-const A10_COLUMNS = [
-  "End User",
-  "Procurement/Donation Control No. (PO/Contract, RIS, PTR, BL)",
-  "Source (Supplier/Consignor)",
-  "Date Delivered",
-  "SKU Code",
-  "Item Description",
-  "Batch No",
-  "Expiration Date",
-  "Quarantine Qty",
-  "Quantity",
-  "Unit of Measure",
-  "Unit Cost (PhP)",
-  "Total Amount (PhP)",
-  "Reporting Packing Unit",
-  "Qty per Packing Unit",
-  "Height (cm)",
-  "Width (cm)",
-  "Length (cm)",
-  "Weight (kg)",
-  "Total Packaging Units",
-  "CBM",
-  "Stock Aging (mo)",
-  "Remaining Shelf Life",
-  "Remarks",
-];
-
-const A10_QUANTITY_COL_INDEX = A10_COLUMNS.indexOf("Quantity");
-
-// One formatter per A10_COLUMNS entry, in the same order and formatting as the table on screen.
-const A10_CSV_VALUES: Array<(d: A10DisplayRow) => string> = [
-  (d) => String(d.endUser ?? ""),
-  (d) => String(d.controlNumber ?? ""),
-  (d) => String(d.source ?? ""),
-  (d) => String(d.dateDelivered ?? ""),
-  (d) => String(d.skuCode ?? ""),
-  (d) => String(d.itemDescription ?? ""),
-  (d) => String(d.batchNo ?? ""),
-  (d) => String(d.expirationDate ?? ""),
-  (d) => d.quarantineQty.toLocaleString(),
-  (d) => d.quantity.toLocaleString(),
-  (d) => String(d.unitOfMeasure ?? ""),
-  (d) => d.unitCost.toLocaleString(undefined, { minimumFractionDigits: 2 }),
-  (d) => (d.unitCost * d.quantity).toLocaleString(undefined, { minimumFractionDigits: 2 }),
-  (d) => String(d.reportingPackingUnit ?? ""),
-  (d) => (d.qtyPerPackingUnit ? String(d.qtyPerPackingUnit) : ""),
-  (d) => d.dimensions.height.toFixed(2),
-  (d) => d.dimensions.width.toFixed(2),
-  (d) => d.dimensions.length.toFixed(2),
-  (d) => d.weightKg.toFixed(4),
-  (d) => (d.totalPackagingUnits ? String(d.totalPackagingUnits) : ""),
-  (d) => d.cbm.toFixed(4),
-  (d) => String(d.stockAgingMonths ?? ""),
-  (d) => String(d.remainingShelfLife ?? ""),
-  (d) => String(d.remarks ?? ""),
-];
-
-// Same rows as the PDF (the page on screen), one CSV row per line item, without the subtotal rows.
-function downloadA10Csv(items: A10LineItem[]) {
-  downloadReportCsv<A10DisplayRow>({
-    fileName: "annex10-monthly-inventory",
-    rows: items.map(toDisplayRow),
-    includeSerial: false,
-    columns: A10_COLUMNS.map((label, i) => ({ label, value: A10_CSV_VALUES[i] })),
-  });
-}
-
-function a10GroupSubtotals(items: A10LineItem[]): number[] {
-  const subtotals = new Array(items.length).fill(0);
-  let i = 0;
-  while (i < items.length) {
-    let j = i;
-    let sum = 0;
-    while (j < items.length && items[j].productCode === items[i].productCode) {
-      sum += items[j].qty || items[j].balQty;
-      j++;
-    }
-    subtotals[j - 1] = sum;
-    i = j;
-  }
-  return subtotals;
-}
 
 const REPORTS: PoolReport[] = [
   {
@@ -886,245 +495,6 @@ const REPORTS: PoolReport[] = [
         reportKey: "vendor-info-report",
     },
 ];
-
-async function loadImageAsSmallDataUrl(url: string, maxSize: number): Promise<string> {
-  const response = await fetch(url);
-  const blob = await response.blob();
-  const bitmap = await createImageBitmap(blob);
-  const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas 2D context unavailable");
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/png");
-}
-
-async function downloadA10Pdf(
-  report: A10Report,
-  template: A10Template,
-  subtotals: number[],
-  mode: "save" | "print" = "save"
-) {
-  const [{ jsPDF }, autoTableModule] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
-  const autoTable = autoTableModule.default;
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-  const pageWidth = doc.internal.pageSize.getWidth();
-
-  try {
-    const sealDataUrl = await loadImageAsSmallDataUrl("/images/doh-seal.png", 200);
-    doc.addImage(sealDataUrl, "PNG", pageWidth / 2 - 10, 8, 20, 20);
-  } catch {
-
-  }
-
-  doc.setFontSize(9);
-  doc.text(report.annexLabel, pageWidth - 10, 10, { align: "right" });
-
-  doc.setFontSize(12);
-  doc.setFont("helvetica", "bold");
-  doc.text("Monthly Inventory", pageWidth / 2, 32, { align: "center" });
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.text(`From: ${template.dateFrom} To: ${template.dateTo}`, pageWidth / 2, 37, { align: "center" });
-
-  doc.setFontSize(8);
-  let y = 45;
-  const fields: Array<[string, string]> = [
-    ["Region", template.region],
-    ["Province", template.province],
-    ["City/Municipality", template.cityMunicipality],
-    [template.fourthFieldLabel, template.fourthFieldValue],
-    ["Warehouse Name", template.warehouseName],
-  ];
-  for (const [label, value] of fields) {
-    doc.setFont("helvetica", "bold");
-    doc.text(`${label}:`, 10, y);
-    doc.setFont("helvetica", "normal");
-    doc.text(value, 10 + doc.getTextWidth(`${label}: `), y);
-    y += 4;
-  }
-
-  const bodyRows: (string | number)[][] = [];
-  const boldRowIndexes: number[] = [];
-  template.lineItems.forEach((item, i) => {
-    const d = toDisplayRow(item);
-    bodyRows.push([
-      d.endUser,
-      d.controlNumber,
-      d.source,
-      d.dateDelivered,
-      d.skuCode,
-      d.itemDescription,
-      d.batchNo,
-      d.expirationDate,
-      d.quarantineQty.toLocaleString(),
-      d.quantity.toLocaleString(),
-      d.unitOfMeasure,
-      d.unitCost.toFixed(2),
-      (d.unitCost * d.quantity).toFixed(2),
-      d.reportingPackingUnit,
-      d.qtyPerPackingUnit || "",
-      d.dimensions.height.toFixed(2),
-      d.dimensions.width.toFixed(2),
-      d.dimensions.length.toFixed(2),
-      d.weightKg.toFixed(4),
-      d.totalPackagingUnits || "",
-      d.cbm.toFixed(4),
-      d.stockAgingMonths,
-      d.remainingShelfLife,
-      d.remarks,
-    ]);
-    if (subtotals[i] > 0) {
-      const subtotalRow = new Array(A10_COLUMNS.length).fill("");
-      subtotalRow[A10_QUANTITY_COL_INDEX] = subtotals[i].toLocaleString();
-      bodyRows.push(subtotalRow);
-      boldRowIndexes.push(bodyRows.length - 1);
-    }
-  });
-
-  autoTable(doc, {
-    startY: y + 3,
-    head: [A10_COLUMNS],
-    body: bodyRows,
-    styles: { fontSize: 4.5, cellPadding: 0.6, overflow: "linebreak" },
-    headStyles: { fillColor: [240, 240, 240], textColor: 0, fontStyle: "bold", fontSize: 4.5 },
-    didParseCell: (data) => {
-      if (data.section === "body" && boldRowIndexes.includes(data.row.index)) {
-        data.cell.styles.fontStyle = "bold";
-      }
-    },
-  });
-
-  const fileSuffix = `${template.dateFrom.replace(/\//g, "-")}_to_${template.dateTo.replace(/\//g, "-")}`;
-  if (mode === "print") {
-    doc.autoPrint();
-    const url = doc.output("bloburl") as unknown as string;
-    if (window.open(url, "_blank")) {
-      return;
-    }
-  }
-
-  doc.save(`A10-Monthly-Inventory_${fileSuffix}.pdf`);
-}
-
-function A10PrintSheet({
-  report,
-  template,
-  subtotals,
-}: {
-  report: A10Report;
-  template: A10Template;
-  subtotals: number[];
-}) {
-  return (
-    <div className="hidden print:block bg-white text-black">
-      <style>{`@media print { @page { size: landscape; margin: 10mm; } }`}</style>
-
-      <div className="flex justify-end">
-        <span className="border border-black px-2 py-0.5 text-[9px] italic">{report.annexLabel}</span>
-      </div>
-
-      <div className="flex flex-col items-center gap-1 mt-1">
-
-        {/* eslint-disable-next-line @next/next/no-img-element -- next/image's lazy loading doesn't fire reliably under print media */}
-        <img src="/images/doh-seal.png" alt="Department of Health seal" width={64} height={64} />
-        <p className="text-sm font-bold">Monthly Inventory</p>
-        <p className="text-[10px]">
-          From: {template.dateFrom} To: {template.dateTo}
-        </p>
-      </div>
-
-      <div className="mt-3 text-[10px] leading-relaxed">
-        <p>
-          <strong>Region:</strong> {template.region}
-        </p>
-        <p>
-          <strong>Province:</strong> {template.province}
-        </p>
-        <p>
-          <strong>City/Municipality:</strong> {template.cityMunicipality}
-        </p>
-        <p>
-          <strong>{template.fourthFieldLabel}:</strong> {template.fourthFieldValue}
-        </p>
-        <p>
-          <strong>Warehouse Name:</strong> {template.warehouseName}
-        </p>
-      </div>
-
-      <table className="mt-3 w-full border-collapse text-[7px]">
-        <thead>
-          <tr>
-            {A10_COLUMNS.map((col) => (
-              <th key={col} className="border border-black px-1 py-0.5 text-left font-semibold">
-                {col}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {template.lineItems.map((item, i) => {
-            const d = toDisplayRow(item);
-            return (
-            <Fragment key={`${d.controlNumber}-${d.skuCode}-${i}`}>
-              <tr>
-                <td className="border border-black px-1 py-0.5">{d.endUser}</td>
-                <td className="border border-black px-1 py-0.5">{d.controlNumber}</td>
-                <td className="border border-black px-1 py-0.5">{d.source}</td>
-                <td className="border border-black px-1 py-0.5">{d.dateDelivered}</td>
-                <td className="border border-black px-1 py-0.5">{d.skuCode}</td>
-                <td className="border border-black px-1 py-0.5">{d.itemDescription}</td>
-                <td className="border border-black px-1 py-0.5">{d.batchNo}</td>
-                <td className="border border-black px-1 py-0.5">{d.expirationDate}</td>
-                <td className="border border-black px-1 py-0.5 text-right">{d.quarantineQty.toLocaleString()}</td>
-                <td className="border border-black px-1 py-0.5 text-right font-semibold">{d.quantity.toLocaleString()}</td>
-                <td className="border border-black px-1 py-0.5">{d.unitOfMeasure}</td>
-                <td className="border border-black px-1 py-0.5 text-right">{d.unitCost.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
-                <td className="border border-black px-1 py-0.5 text-right">{(d.unitCost * d.quantity).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
-                <td className="border border-black px-1 py-0.5">{d.reportingPackingUnit}</td>
-                <td className="border border-black px-1 py-0.5 text-right">{d.qtyPerPackingUnit || ""}</td>
-                <td className="border border-black px-1 py-0.5 text-right">{d.dimensions.height.toFixed(2)}</td>
-                <td className="border border-black px-1 py-0.5 text-right">{d.dimensions.width.toFixed(2)}</td>
-                <td className="border border-black px-1 py-0.5 text-right">{d.dimensions.length.toFixed(2)}</td>
-                <td className="border border-black px-1 py-0.5 text-right">{d.weightKg.toFixed(4)}</td>
-                <td className="border border-black px-1 py-0.5 text-right">{d.totalPackagingUnits || ""}</td>
-                <td className="border border-black px-1 py-0.5 text-right">{d.cbm.toFixed(4)}</td>
-                <td className="border border-black px-1 py-0.5 text-right">{d.stockAgingMonths}</td>
-                <td className="border border-black px-1 py-0.5">{d.remainingShelfLife}</td>
-                <td className="border border-black px-1 py-0.5">{d.remarks}</td>
-              </tr>
-              {subtotals[i] > 0 && (
-                <tr>
-                  <td className="border border-black px-1 py-0.5" colSpan={A10_QUANTITY_COL_INDEX}></td>
-                  <td className="border border-black px-1 py-0.5 text-right font-bold">{subtotals[i].toLocaleString()}</td>
-                  <td className="border border-black px-1 py-0.5" colSpan={A10_COLUMNS.length - A10_QUANTITY_COL_INDEX - 1}></td>
-                </tr>
-              )}
-            </Fragment>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function ErrorNote({ message }: { message: string }) {
-  return (
-    <div
-      className="print:hidden text-xs rounded-lg px-3.5 py-2.5 my-2"
-      style={{
-        backgroundColor: "color-mix(in oklab, var(--status-critical) 10%, transparent)",
-        color: "var(--status-critical)",
-      }}
-      role="alert"
-    >
-      {message}
-    </div>
-  );
-}
 
 
 const REPORT_HUE: Record<string, { base: string; soft: string }> = {
@@ -1377,61 +747,6 @@ export default function Dashboard() {
     [remoteA10Templates, a10TemplateName]
   );
 
-  const [liveA10Items, setLiveA10Items] = useState<A10LineItem[] | null>(null);
-  const [liveA10Period, setLiveA10Period] = useState<ReportPeriod | null>(null);
-  const [liveA10Pagination, setLiveA10Pagination] = useState<ReportPagination | null>(null);
-  const [liveA10Loading, setLiveA10Loading] = useState(false);
-  const [liveA10Error, setLiveA10Error] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!a10Run) return;
-    let cancelled = false;
-    setLiveA10Loading(true);
-    fetchA10ReportData(
-      a10Run.templateId,
-      a10Run.dateFrom,
-      a10Run.dateTo,
-      a10Run.filters,
-      a10Page
-    )
-      .then((result) => {
-        if (cancelled) return;
-        setLiveA10Items((result?.items ?? null) as A10LineItem[] | null);
-        setLiveA10Period(result?.period ?? null);
-        setLiveA10Pagination(result?.pagination ?? null);
-        setLiveA10Error(null);
-        setLiveA10Loading(false);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setLiveA10Items(null);
-        setLiveA10Period(null);
-        setLiveA10Pagination(null);
-        setLiveA10Error(describeApiError(err));
-        setLiveA10Loading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [a10Run, a10Page]);
-
-  const a10Template = useMemo(() => {
-    if (!activeA10Template) return null;
-    if (!liveA10Period) return activeA10Template;
-    return {
-      ...activeA10Template,
-      dateFrom: isoToMmddyyyy(liveA10Period.from_date),
-      dateTo: isoToMmddyyyy(liveA10Period.to_date),
-    };
-  }, [activeA10Template, liveA10Period]);
-
-  const effectiveA10LineItems = (activeA10Template ? liveA10Items : null) ?? activeA10Template?.lineItems ?? [];
-
-  const a10Subtotals = useMemo(
-    () => a10GroupSubtotals(effectiveA10LineItems),
-    [effectiveA10LineItems]
-  );
-
   useEffect(() => {
     if (selectedReport?.kind !== "stock-status") return;
     let cancelled = false;
@@ -1579,63 +894,6 @@ export default function Dashboard() {
     remoteReceiveTemplateId,
   ]);
 
-  const [liveStockStatusItems, setLiveStockStatusItems] = useState<StockStatusLineItem[] | null>(null);
-  const [liveStockStatusPagination, setLiveStockStatusPagination] = useState<ReportPagination | null>(null);
-  const [liveStockStatusLoading, setLiveStockStatusLoading] = useState(false);
-  const [liveStockStatusError, setLiveStockStatusError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!stockStatusRun) return;
-
-    let cancelled = false;
-    setLiveStockStatusLoading(true);
-    fetchCurrentStockStatusReportData(stockStatusRun.templateId, stockStatusRun.filters, stockStatusPage)
-      .then((result) => {
-        if (cancelled) return;
-        setLiveStockStatusItems((result?.items ?? null) as StockStatusLineItem[] | null);
-        setLiveStockStatusPagination(result?.pagination ?? null);
-        setLiveStockStatusError(null);
-        setLiveStockStatusLoading(false);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setLiveStockStatusItems(null);
-        setLiveStockStatusPagination(null);
-        setLiveStockStatusError(describeApiError(err));
-        setLiveStockStatusLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [stockStatusRun, stockStatusPage]);
-
-  const effectiveStockStatusItems = liveStockStatusItems ?? [];
-
-
-
-
-  const [dismissedEmptyKey, setDismissedEmptyKey] = useState<string | null>(null);
-
-  const a10EmptyKey =
-    a10Run !== null && !liveA10Loading && liveA10Error === null && liveA10Items?.length === 0
-      ? `a10:${JSON.stringify(a10Run)}:${a10Page}`
-      : null;
-
-  const stockStatusEmptyKey =
-    stockStatusRun !== null &&
-    !liveStockStatusLoading &&
-    liveStockStatusError === null &&
-    liveStockStatusItems?.length === 0
-      ? `stock:${JSON.stringify(stockStatusRun)}:${stockStatusPage}`
-      : null;
-
-  const emptyRunKey =
-    selectedReport?.kind === "a10"
-      ? a10EmptyKey
-      : selectedReport?.kind === "stock-status"
-        ? stockStatusEmptyKey
-        : null;
-
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "var(--surface-app)" }}>
@@ -1683,10 +941,6 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <NoRecordsDialog
-        open={emptyRunKey !== null && emptyRunKey !== dismissedEmptyKey}
-        onClose={() => setDismissedEmptyKey(emptyRunKey)}
-      />
       <header
         className="print:hidden flex items-center justify-between px-6 py-4 shadow-sm"
         style={{ backgroundImage: "var(--surface-header)", color: "var(--text-on-header)" }}
@@ -1786,11 +1040,6 @@ export default function Dashboard() {
                       >
                         {selectedReport.annexLabel}
                       </span>
-                      {liveA10Loading && (
-                        <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                          Loading live data…
-                        </span>
-                      )}
                     </>
                   )}
                   {selectedReport.kind === "stock-detail" && (
@@ -1886,11 +1135,6 @@ export default function Dashboard() {
                           </option>
                         ))}
                       </select>
-                      {liveStockStatusLoading && (
-                        <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                          Loading live data…
-                        </span>
-                      )}
                     </>
                   )}
                   {(selectedReport.kind === "a10" ||
@@ -2071,97 +1315,6 @@ export default function Dashboard() {
                       {scopeError}
                     </span>
                   )}
-                  {selectedReport.kind === "a10" && (
-                    <button
-                      onClick={() =>
-                        downloadA10Pdf(
-                          selectedReport,
-                          { ...a10Template!, lineItems: effectiveA10LineItems },
-                          a10Subtotals
-                        )
-                      }
-                      className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
-                      style={{
-                        borderColor: "var(--series-1)",
-                        color: "var(--series-1)",
-                        backgroundColor: "var(--hue-teal-soft)",
-                      }}
-                    >
-                      Download PDF
-                    </button>
-                  )}
-                  {selectedReport.kind === "stock-status" && effectiveStockStatusItems.length > 0 && (
-                    <button
-                      onClick={() => downloadStockStatusPdf(effectiveStockStatusItems)}
-                      className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
-                      style={{
-                        borderColor: "var(--series-1)",
-                        color: "var(--series-1)",
-                        backgroundColor: "var(--hue-teal-soft)",
-                      }}
-                    >
-                      Download PDF
-                    </button>
-                  )}
-                  {((selectedReport.kind === "a10" && effectiveA10LineItems.length > 0) ||
-                    (selectedReport.kind === "stock-status" && effectiveStockStatusItems.length > 0)) && (
-                    <button
-                      onClick={() =>
-                        selectedReport.kind === "a10"
-                          ? downloadA10Csv(effectiveA10LineItems)
-                          : downloadStockStatusCsv(effectiveStockStatusItems)
-                      }
-                      className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
-                      style={{
-                        borderColor: "var(--series-1)",
-                        color: "var(--series-1)",
-                        backgroundColor: "var(--hue-teal-soft)",
-                      }}
-                    >
-                      Download CSV
-                    </button>
-                  )}
-                  {selectedReport.kind === "stock-status" &&
-                    liveStockStatusPagination !== null &&
-                    liveStockStatusPagination.totalPages > 1 && (
-                      <span className="text-[11px]" style={{ color: "var(--status-critical)" }}>
-                        Export covers page {liveStockStatusPagination.page.toLocaleString()} of{" "}
-                        {liveStockStatusPagination.totalPages.toLocaleString()} only
-                      </span>
-                    )}
-                  {selectedReport.kind === "a10" &&
-                    liveA10Pagination !== null &&
-                    liveA10Pagination.totalPages > 1 && (
-
-                      <span className="text-[11px]" style={{ color: "var(--status-critical)" }}>
-                        Export covers page {liveA10Pagination.page.toLocaleString()} of{" "}
-                        {liveA10Pagination.totalPages.toLocaleString()} only
-                      </span>
-                    )}
-
-                  {((selectedReport.kind === "a10" && effectiveA10LineItems.length > 0) ||
-                    (selectedReport.kind === "stock-status" && effectiveStockStatusItems.length > 0)) && (
-                    <button
-                      onClick={() =>
-                        selectedReport.kind === "a10"
-                          ? downloadA10Pdf(
-                              selectedReport,
-                              { ...a10Template!, lineItems: effectiveA10LineItems },
-                              a10Subtotals,
-                              "print"
-                            )
-                          : downloadStockStatusPdf(effectiveStockStatusItems, "print")
-                      }
-                      className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
-                      style={{
-                        borderColor: "var(--series-1)",
-                        color: "var(--series-1)",
-                        backgroundColor: "var(--hue-teal-soft)",
-                      }}
-                    >
-                      Print
-                    </button>
-                  )}
                 </div>
               </div>
 
@@ -2199,166 +1352,43 @@ export default function Dashboard() {
                   />
                 )}
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                {(selectedReport.kind === "a10"
-                  ? [
-                      { label: "Region", value: a10Template!.region },
-                      { label: "Province", value: a10Template!.province },
-                      { label: "City/Municipality", value: a10Template!.cityMunicipality },
-                      { label: a10Template!.fourthFieldLabel, value: a10Template!.fourthFieldValue },
-                      { label: "Warehouse Name", value: a10Template!.warehouseName },
-                      { label: "Period Covered", value: a10Template!.dateFrom ? `${a10Template!.dateFrom} – ${a10Template!.dateTo}` : "—" },
-                      { label: "Submitted By", value: selectedReport.submittedBy },
-                      { label: "Submitted On", value: selectedReport.submittedOn },
-                    ]
-                  : [
-                      { label: "Facility", value: selectedReport.facility },
-                      { label: "Reporting Period", value: selectedReport.period },
-                      { label: "Submitted By", value: selectedReport.submittedBy },
-                      { label: "Submitted On", value: selectedReport.submittedOn },
-                    ]
-                ).map((field) => (
-                  <div key={field.label} className="flex flex-col gap-0.5">
-                    <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                      {field.label}
-                    </span>
-                    <span className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>
-                      {field.value}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              {/* Annex 10 shows its own header fields (region, period covered, ...) inside Annex10Report. */}
+              {selectedReport.kind !== "a10" && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  {[
+                    { label: "Facility", value: selectedReport.facility },
+                    { label: "Reporting Period", value: selectedReport.period },
+                    { label: "Submitted By", value: selectedReport.submittedBy },
+                    { label: "Submitted On", value: selectedReport.submittedOn },
+                  ].map((field) => (
+                    <div key={field.label} className="flex flex-col gap-0.5">
+                      <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                        {field.label}
+                      </span>
+                      <span className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>
+                        {field.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {selectedReport.kind === "a10" ? (
-                <div className="print:hidden overflow-x-auto rounded-xl border" style={{ borderColor: "var(--border-hairline)" }}>
-                  <table className="w-full text-xs rows-violet">
-                    <thead>
-                      <tr style={{ backgroundColor: "var(--hue-violet-soft)" }}>
-                        {A10_COLUMNS.map((col) => (
-                          <th
-                            key={col}
-                            className="text-left font-semibold px-3 py-2 whitespace-nowrap"
-                            style={{ color: "var(--hue-violet)" }}
-                          >
-                            {col}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y" style={{ borderColor: "var(--border-hairline)" }}>
-                      {effectiveA10LineItems.map((item, i) => {
-                        const d = toDisplayRow(item);
-                        return (
-                        <Fragment key={`${d.controlNumber}-${d.skuCode}-${i}`}>
-                          <tr className="striped">
-                            <td className="px-3 py-2 whitespace-nowrap" style={{ color: "var(--text-primary)" }}>{d.endUser}</td>
-                            <td className="px-3 py-2 whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>{d.controlNumber}</td>
-                            <td className="px-3 py-2 whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>{d.source}</td>
-                            <td className="px-3 py-2 whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>{d.dateDelivered}</td>
-                            <td className="px-3 py-2 whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>{d.skuCode}</td>
-                            <td className="px-3 py-2 min-w-[220px]" style={{ color: "var(--text-primary)" }}>{d.itemDescription}</td>
-                            <td className="px-3 py-2 whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>{d.batchNo}</td>
-                            <td className="px-3 py-2 whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>{d.expirationDate}</td>
-                            <td className="px-3 py-2 text-right" style={{ color: "var(--text-secondary)" }}>{d.quarantineQty.toLocaleString()}</td>
-                            <td className="px-3 py-2 text-right font-medium" style={{ color: "var(--text-primary)" }}>{d.quantity.toLocaleString()}</td>
-                            <td className="px-3 py-2 whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>{d.unitOfMeasure}</td>
-                            <td className="px-3 py-2 text-right whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>{d.unitCost.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
-                            <td className="px-3 py-2 text-right whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>{(d.unitCost * d.quantity).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
-                            <td className="px-3 py-2 whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>{d.reportingPackingUnit}</td>
-                            <td className="px-3 py-2 text-right" style={{ color: "var(--text-secondary)" }}>{d.qtyPerPackingUnit || ""}</td>
-                            <td className="px-3 py-2 text-right" style={{ color: "var(--text-secondary)" }}>{d.dimensions.height.toFixed(2)}</td>
-                            <td className="px-3 py-2 text-right" style={{ color: "var(--text-secondary)" }}>{d.dimensions.width.toFixed(2)}</td>
-                            <td className="px-3 py-2 text-right" style={{ color: "var(--text-secondary)" }}>{d.dimensions.length.toFixed(2)}</td>
-                            <td className="px-3 py-2 text-right" style={{ color: "var(--text-secondary)" }}>{d.weightKg.toFixed(4)}</td>
-                            <td className="px-3 py-2 text-right" style={{ color: "var(--text-secondary)" }}>{d.totalPackagingUnits || ""}</td>
-                            <td className="px-3 py-2 text-right" style={{ color: "var(--text-secondary)" }}>{d.cbm.toFixed(4)}</td>
-                            <td className="px-3 py-2 text-right" style={{ color: "var(--text-secondary)" }}>{d.stockAgingMonths}</td>
-                            <td className="px-3 py-2 whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>{d.remainingShelfLife}</td>
-                            <td className="px-3 py-2 whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>{d.remarks}</td>
-                          </tr>
-                          {a10Subtotals[i] > 0 && (
-                            <tr style={{ backgroundColor: "var(--surface-page)" }}>
-                              <td colSpan={A10_QUANTITY_COL_INDEX}></td>
-                              <td className="px-3 py-2 text-right font-bold whitespace-nowrap" style={{ color: "var(--text-primary)" }}>
-                                {a10Subtotals[i].toLocaleString()}
-                              </td>
-                              <td colSpan={A10_COLUMNS.length - A10_QUANTITY_COL_INDEX - 1}></td>
-                            </tr>
-                          )}
-                        </Fragment>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                  {liveA10Error && <ErrorNote message={liveA10Error} />}
-                  <ReportPager
-                    pagination={liveA10Pagination}
-                    loading={liveA10Loading}
-                    onPageChange={setA10Page}
-                  />
-                </div>
+                <Annex10Report
+                  run={a10Run}
+                  page={a10Page}
+                  onPageChange={setA10Page}
+                  template={activeA10Template ?? selectedReport.templates[0]}
+                  annexLabel={selectedReport.annexLabel}
+                  submittedBy={selectedReport.submittedBy}
+                  submittedOn={selectedReport.submittedOn}
+                />
               ) : selectedReport.kind === "stock-status" ? (
-                <div className="overflow-x-auto rounded-xl border" style={{ borderColor: "var(--border-hairline)" }}>
-                  {effectiveStockStatusItems.length === 0 ? (
-                    <p className="px-3 py-6 text-center text-xs" style={{ color: "var(--text-muted)" }}>
-                      {liveStockStatusLoading
-                        ? "Loading…"
-                        : stockStatusRun === null
-                          ? "Choose a scope above, then press Generate."
-                          : "No stock status data for this scope."}
-                    </p>
-                  ) : (
-                    groupStockStatusByWarehouse(effectiveStockStatusItems).map((group) => (
-                      <div key={group.key}>
-                        <table className="w-full text-xs rows-teal">
-
-                          <thead>
-                            <tr>
-                              <td colSpan={STOCK_STATUS_COLUMNS.length} className="p-0">
-                                <StockStatusGroupHeader item={group.header} />
-                              </td>
-                            </tr>
-                            <tr style={{ backgroundColor: "var(--hue-teal-soft)" }}>
-                              {STOCK_STATUS_COLUMNS.map((col) => (
-                                <th
-                                  key={col.key}
-                                  className="text-left font-semibold px-3 py-2 whitespace-nowrap"
-                                  style={{ color: "var(--hue-teal)" }}
-                                >
-                                  {col.label}
-                                </th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y" style={{ borderColor: "var(--border-hairline)" }}>
-                            {group.rows.map((item, i) => (
-                              <tr className="striped" key={`${item.productCode}-${item.batchNo}-${i}`}>
-                                {STOCK_STATUS_COLUMNS.map((col) => {
-                                  const value = item[col.key];
-                                  return (
-                                    <td
-                                      key={col.key}
-                                      className={`px-3 py-2 whitespace-nowrap ${col.numeric ? "text-right" : ""}`}
-                                      style={{ color: "var(--text-secondary)" }}
-                                    >
-                                      {col.numeric ? (value as number).toLocaleString() : String(value ?? "")}
-                                    </td>
-                                  );
-                                })}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ))
-                  )}
-                  {liveStockStatusError && <ErrorNote message={liveStockStatusError} />}
-                  <ReportPager
-                    pagination={liveStockStatusPagination}
-                    loading={liveStockStatusLoading}
-                    onPageChange={setStockStatusPage}
-                  />
-                </div>
+                <CurrentStockStatusReport
+                  run={stockStatusRun}
+                  page={stockStatusPage}
+                  onPageChange={setStockStatusPage}
+                />
               ) : selectedReport.kind === "stock-detail" ? (
                 <StockDetailReport
                   run={stockDetailRun}
@@ -2443,13 +1473,6 @@ export default function Dashboard() {
             </div>
           )}
 
-          {selectedReport?.kind === "a10" && a10Template && (
-            <A10PrintSheet
-              report={selectedReport}
-              template={{ ...a10Template, lineItems: effectiveA10LineItems }}
-              subtotals={a10Subtotals}
-            />
-          )}
         </section>
       </main>
     </div>
