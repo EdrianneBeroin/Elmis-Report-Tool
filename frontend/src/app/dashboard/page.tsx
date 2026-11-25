@@ -20,6 +20,7 @@ import { ReportFilterPanel } from "./ReportFilterPanel";
 import { PropertyTransferReport } from "./PropertyTransferReport";
 import { ReportPager } from "./ReportPager";
 import { NoRecordsDialog } from "./NoRecordsDialog";
+import { ReportList } from "./ReportList";
 import { NearExpiryReport } from "./NearExpiryReport";
 import { DispenseReport } from "./DispenseReport";
 import { TabularReport } from "./TabularReport";
@@ -1153,7 +1154,6 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [sessionAttempt, setSessionAttempt] = useState(0);
-  const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string>(REPORTS[0].id);
   const [reportFilters, setReportFilters] = useState<ReportFilters>({});
 
@@ -1259,18 +1259,6 @@ export default function Dashboard() {
     }
     router.push("/login");
   }
-
-  const filteredReports = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return REPORTS.filter((report) => {
-      return (
-        !query ||
-        report.title.toLowerCase().includes(query) ||
-        report.facility.toLowerCase().includes(query) ||
-        report.id.toLowerCase().includes(query)
-      );
-    });
-  }, [search]);
 
   const selectedReport = useMemo(
     () => REPORTS.find((report) => report.id === selectedId) ?? null,
@@ -1735,60 +1723,12 @@ export default function Dashboard() {
           className="print:hidden w-full lg:w-80 shrink-0 rounded-2xl border flex flex-col min-h-0"
           style={{ backgroundColor: "var(--surface-1)", borderColor: "var(--border-hairline)" }}
         >
-          <div className="p-4 flex flex-col gap-3 border-b" style={{ borderColor: "var(--border-hairline)" }}>
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search reports or facility…"
-              className="w-full rounded-lg border px-3 py-2 text-xs focus:outline-none focus:ring-2"
-              style={{
-                borderColor: "var(--border-hairline)",
-                backgroundColor: "var(--surface-page)",
-                color: "var(--text-primary)",
-                ["--tw-ring-color" as string]: "color-mix(in oklab, var(--series-1) 35%, transparent)",
-              }}
-            />
-          </div>
-
-          <div className="flex-1 overflow-y-auto divide-y" style={{ borderColor: "var(--border-hairline)" }}>
-            {filteredReports.length === 0 && (
-              <p className="p-4 text-xs" style={{ color: "var(--text-muted)" }}>
-                No reports match your filters.
-              </p>
-            )}
-            {filteredReports.map((report) => {
-              const isSelected = report.id === selectedId;
-              const hue = hueFor(report.kind);
-              return (
-                <button
-                  key={report.id}
-                  onClick={() => setSelectedId(report.id)}
-                  className="w-full text-left p-4 flex flex-col gap-1.5 transition-colors"
-                  style={{
-                    backgroundColor: isSelected ? hue.soft : "transparent",
-                    borderLeft: isSelected ? "3px solid " + hue.base : "3px solid transparent",
-                  }}
-                >
-                  <div className="flex items-center gap-2">
-                    <span
-                      aria-hidden
-                      className="h-2.5 w-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: hue.base }}
-                    />
-                    <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-                      {report.title}
-                    </p>
-                  </div>
-                  <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-                    {report.facility}
-                  </p>
-                  <span className="text-[11px] mt-0.5" style={{ color: "var(--text-muted)" }}>
-                    {report.period}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <ReportList
+            reports={REPORTS}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            hueFor={hueFor}
+          />
         </aside>
 
         <section
