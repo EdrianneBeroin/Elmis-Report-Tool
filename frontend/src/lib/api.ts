@@ -1115,6 +1115,89 @@ export async function fetchCommodityIssueReportData(
 }
 
 
+export type CommodityReceiveSummaryLine = {
+    receiveNo: string | null; receiveDate: string | null; againstType: string | null;
+    fromCode: string | null; fromName: string | null; toCode: string | null; toName: string | null;
+    status: string | null; createdUser: string | null; tranche: string | null; rsdNo: string | null;
+    region: string | null; province: string | null; city: string | null; office: string | null;
+    centralWarehouseName: string | null;
+};
+
+export type CommodityReceiveSummaryData = {
+    items: CommodityReceiveSummaryLine[];
+    extractedOn: string | null;
+    period: { fromDate: string; toDate: string } | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchCommodityReceiveSummaryReportData(
+    templateId: number | null,
+    filters?: ReportFilters,
+    page = 1,
+    perPage?: number
+): Promise<CommodityReceiveSummaryData> {
+    const params = new URLSearchParams();
+    if (templateId) params.set("template_id", String(templateId));
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    applyFilters(params, filters);
+
+    const response = await apiFetch(`/api/reports/commodity-receive-summary/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: data.items as CommodityReceiveSummaryLine[],
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        period: data.period ? { fromDate: data.period.from_date, toDate: data.period.to_date } : null,
+        pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+    };
+}
+
+export type CommodityIssueSummaryLine = {
+    issueType: string | null; issueNo: string | null; issuedDate: string | null;
+    issuingFrom: string | null; receivedBy: string | null; description: string | null;
+    name: string | null; contactNumber: string | null; totalWeight: number | null;
+    transporter: string | null; status: string | null;
+    ptrNo: string | null; risNo: string | null; blNo: string | null; rsdNo: string | null;
+    gpNo: string | null; plNo: string | null; nodNo: string | null; rfiNo: string | null;
+    region: string | null; province: string | null; city: string | null; office: string | null;
+    centralWarehouseName: string | null;
+};
+
+export type CommodityIssueSummaryData = {
+    items: CommodityIssueSummaryLine[];
+    extractedOn: string | null;
+    period: { fromDate: string; toDate: string } | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchCommodityIssueSummaryReportData(
+    templateId: number | null,
+    filters?: ReportFilters,
+    page = 1,
+    perPage?: number
+): Promise<CommodityIssueSummaryData> {
+    const params = new URLSearchParams();
+    if (templateId) params.set("template_id", String(templateId));
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    applyFilters(params, filters);
+    // Receiving Warehouse box (only this report uses it).
+    for (const id of filters?.receivingWarehouseIds ?? []) params.append("receiving_warehouse_ids[]", String(id));
+
+    const response = await apiFetch(`/api/reports/commodity-issue-summary/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: data.items as CommodityIssueSummaryLine[],
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        period: data.period ? { fromDate: data.period.from_date, toDate: data.period.to_date } : null,
+        pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+    };
+}
+
 
 
 

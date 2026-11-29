@@ -22,6 +22,8 @@ use App\Http\Controllers\ManufacturerReportController;
 use App\Http\Controllers\PurchaseReturnReportController;
 use App\Http\Controllers\VendorReportController;
 use App\Http\Controllers\CommodityIssueReportController;
+use App\Http\Controllers\CommodityReceiveSummaryReportController;
+use App\Http\Controllers\CommodityIssueSummaryReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -60,4 +62,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/reports/purchase-return/data', [PurchaseReturnReportController::class, 'show']);
     Route::get('/reports/vendor/data', [VendorReportController::class, 'show']);
     Route::get('/reports/commodity-issue/data', [CommodityIssueReportController::class, 'show']);
+    Route::get('/reports/commodity-receive-summary/data', [CommodityReceiveSummaryReportController::class, 'show']);
+    Route::get('/reports/commodity-issue-summary/data', [CommodityIssueSummaryReportController::class, 'show']);
 });
