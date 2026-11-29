@@ -29,6 +29,7 @@ import { ProgrammeReport } from "./ProgrammeReport";
 import { ManufacturerReport } from "./ManufacturerReport";
 import { PurchaseReturnReport } from "./PurchaseReturnReport";
 import { VendorReport } from "./VendorReport";
+import { CommodityIssueReport } from "./CommodityIssueReport";
 
 type ReportBase = {
   id: string;
@@ -178,6 +179,17 @@ type VendorReportEntry = {
     submittedOn: string;
     reportKey: string;
 };
+type CommodityIssueDetailEntry = {
+    kind: "commodity-issue-detail";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
 
 type NearExpiryReportEntry = {
   kind: "near-expiry";
@@ -241,12 +253,13 @@ type PoolReport =
     | ProgrammeInfoEntry
     | ManufacturerReportEntry
     | PurchaseReturnReportEntry
-    | VendorReportEntry;
+    | VendorReportEntry
+    | CommodityIssueDetailEntry;
 
 // report key for conditioned filter
 const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report", "batch-wise-statement"];
 const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report"];
-const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report"];
+const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-issue-detail"];
 const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report"];
 const forFiscalYear_list = ["dispense"];
 // covers a whole fiscal year, so only the fiscal year picker is shown
@@ -494,6 +507,17 @@ const REPORTS: PoolReport[] = [
         submittedOn: "2026-11-20",
         reportKey: "vendor-info-report",
     },
+    {
+        kind: "commodity-issue-detail",
+        id: "RPT-CID-001",
+        title: "Commodity Issue Detail Report",
+        type: "Commodity Issue",
+        facility: "DOH Central Warehouse",
+        period: "Current",
+        submittedBy: "System",
+        submittedOn: "2026-11-20",
+        reportKey: "commodity-issue-detail",
+    },
 ];
 
 
@@ -548,6 +572,8 @@ export default function Dashboard() {
   const [orgHierarchyPage, setOrgHierarchyPage] = useState(1);
   const [purchaseReturnRun, setpurchaseReturnRun] = useState<RunScope | null>(null);
   const [purchaseReturnPage, setpurchaseReturnPage] = useState(1);
+  const [commodityIssueDetailRun, setcommodityIssueDetailRun] = useState<RunScope | null>(null);
+  const [commodityIssueDetailPage, setcommodityIssueDetailPage] = useState(1);
 
   const [fundingSourceRun, setFundingSourceRun] = useState<number | null>(null);
   const [programmeRun, setProgrammeRun] = useState<number | null>(null);
@@ -714,6 +740,8 @@ export default function Dashboard() {
     setUserStatusPage(1);
     setpurchaseReturnRun(null)
     setpurchaseReturnPage(1);
+    setcommodityIssueDetailRun(null)
+    setcommodityIssueDetailPage(1);
   }
 
   if (selectedId !== stockStatusResetKey) {
@@ -869,7 +897,9 @@ export default function Dashboard() {
       case "purchase-return-report":
             return null;
       case "vendor-info-report":
-             return null;
+            return null;
+      case "commodity-issue-detail":
+            return null;
       case "stock-detail":
         return remoteStockDetailTemplateId;
       case "dispense":
@@ -1180,7 +1210,7 @@ export default function Dashboard() {
                     selectedReport.kind === "stock-status" ||
                     selectedReport.kind === "near-expiry" ||
                                           selectedReport.kind === "stock-detail" ||
-                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report" || selectedReport.kind === "purchase-return-report" || selectedReport.kind === "vendor-info-report"
+                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report" || selectedReport.kind === "purchase-return-report" || selectedReport.kind === "vendor-info-report" || selectedReport.kind === "commodity-issue-detail"
                   ) && (
                     <button
                       onClick={() => {
@@ -1279,6 +1309,14 @@ export default function Dashboard() {
                         } else if (selectedReport.kind === "purchase-return-report") {
                             setpurchaseReturnPage(1);
                             setpurchaseReturnRun({
+                                templateId: null,
+                                filters: reportFilters,
+                                dateFrom: null,
+                                dateTo: null,
+                            });
+                        } else if (selectedReport.kind === "commodity-issue-detail") {
+                            setcommodityIssueDetailPage(1);
+                            setcommodityIssueDetailRun({
                                 templateId: null,
                                 filters: reportFilters,
                                 dateFrom: null,
@@ -1466,6 +1504,13 @@ export default function Dashboard() {
                         page={purchaseReturnPage}
                         onPageChange={setpurchaseReturnPage}
                    />
+              ) : selectedReport.kind === "commodity-issue-detail" ? (
+                
+                        <CommodityIssueReport
+                          run={commodityIssueDetailRun}
+                          page={commodityIssueDetailPage}
+                          onPageChange={setcommodityIssueDetailPage}
+                     />
               ) : (
 
                 <PropertyTransferReport />

@@ -19,6 +19,7 @@ class ErpReportTemplateDirectory
         'in-transit' => 6373,
         'requisition-summary' => 6303,
         'warehouse-details' => 6071,
+        'commodity-issue-detail' => 6279,
         
     ];
 
