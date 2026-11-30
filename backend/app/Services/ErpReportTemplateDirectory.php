@@ -20,6 +20,7 @@ class ErpReportTemplateDirectory
         'requisition-summary' => 6303,
         'warehouse-details' => 6071,
         'commodity-issue-detail' => 6279,
+        'stock-summary' => 6369,
         
     ];
 

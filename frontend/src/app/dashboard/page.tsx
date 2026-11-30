@@ -32,6 +32,7 @@ import { VendorReport } from "./VendorReport";
 import { CommodityIssueReport } from "./CommodityIssueReport";
 import { CommodityReceiveSummaryReport } from "./CommodityReceiveSummaryReport";
 import { CommodityIssueSummaryReport } from "./CommodityIssueSummaryReport";
+import { StockSummaryReport } from "./StockSummaryReport";
 
 type ReportBase = {
   id: string;
@@ -238,6 +239,17 @@ type CommodityIssueSummaryEntry = {
     submittedOn: string;
     reportKey: string;
 };
+type StockSummaryEntry = {
+    kind: "stock-summary";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
 
 type ReceiveReportEntry = {
   kind: "pending-receive" | "receive-status" | "dispose-detail" | "batch-wise-statement" | "in-transit" | "requisition-summary";
@@ -280,13 +292,14 @@ type PoolReport =
     | VendorReportEntry
     | CommodityIssueDetailEntry
     | CommodityReceiveSummaryEntry
-    | CommodityIssueSummaryEntry;
+    | CommodityIssueSummaryEntry
+    | StockSummaryEntry;
 
 // report key for conditioned filter
-const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report", "batch-wise-statement", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary"];
+const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report", "batch-wise-statement", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary"];
 const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary"];
-const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary"];
-const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary"];
+const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary"];
+const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "stock-summary"];
 const forFiscalYear_list = ["dispense"];
 // covers a whole fiscal year, so only the fiscal year picker is shown
 const forFiscalYearOnly_list = ["batch-wise-statement"];
@@ -566,6 +579,17 @@ const REPORTS: PoolReport[] = [
         submittedOn: "2026-11-30",
         reportKey: "commodity-issue-summary",
     },
+    {
+        kind: "stock-summary",
+        id: "RPT-SSR-001",
+        title: "Stock Summary Report",
+        type: "Stock Summary",
+        facility: "DOH Central Warehouse",
+        period: "Current",
+        submittedBy: "System",
+        submittedOn: "2026-11-30",
+        reportKey: "stock-summary",
+    },
 ];
 
 
@@ -626,6 +650,8 @@ export default function Dashboard() {
   const [commodityReceiveSummaryPage, setcommodityReceiveSummaryPage] = useState(1);
   const [commodityIssueSummaryRun, setcommodityIssueSummaryRun] = useState<RunScope | null>(null);
   const [commodityIssueSummaryPage, setcommodityIssueSummaryPage] = useState(1);
+  const [stockSummaryRun, setstockSummaryRun] = useState<RunScope | null>(null);
+  const [stockSummaryPage, setstockSummaryPage] = useState(1);
 
   const [fundingSourceRun, setFundingSourceRun] = useState<number | null>(null);
   const [programmeRun, setProgrammeRun] = useState<number | null>(null);
@@ -798,6 +824,8 @@ export default function Dashboard() {
     setcommodityReceiveSummaryPage(1);
     setcommodityIssueSummaryRun(null)
     setcommodityIssueSummaryPage(1);
+    setstockSummaryRun(null);
+    setstockSummaryPage(1);
   }
 
   if (selectedId !== stockStatusResetKey) {
@@ -959,7 +987,9 @@ export default function Dashboard() {
       case "commodity-receive-summary":
             return null;
       case "commodity-issue-summary":
-             return null;
+            return null;
+      case "stock-summary":
+            return null;
       case "stock-detail":
         return remoteStockDetailTemplateId;
       case "dispense":
@@ -1270,7 +1300,7 @@ export default function Dashboard() {
                     selectedReport.kind === "stock-status" ||
                     selectedReport.kind === "near-expiry" ||
                                           selectedReport.kind === "stock-detail" ||
-                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report" || selectedReport.kind === "purchase-return-report" || selectedReport.kind === "vendor-info-report" || selectedReport.kind === "commodity-issue-detail" || selectedReport.kind === "commodity-receive-summary" || selectedReport.kind === "commodity-issue-summary"
+                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report" || selectedReport.kind === "purchase-return-report" || selectedReport.kind === "vendor-info-report" || selectedReport.kind === "commodity-issue-detail" || selectedReport.kind === "commodity-receive-summary" || selectedReport.kind === "commodity-issue-summary" || selectedReport.kind === "stock-summary"
                   ) && (
                     <button
                       onClick={() => {
@@ -1393,6 +1423,14 @@ export default function Dashboard() {
                         } else if (selectedReport.kind === "commodity-issue-summary") {
                             setcommodityIssueSummaryPage(1);
                             setcommodityIssueSummaryRun({
+                                templateId: null,
+                                filters: reportFilters,
+                                dateFrom: null,
+                                dateTo: null,
+                            });
+                        } else if (selectedReport.kind === "stock-summary") {
+                            setstockSummaryPage(1);
+                            setstockSummaryRun({
                                 templateId: null,
                                 filters: reportFilters,
                                 dateFrom: null,
@@ -1600,6 +1638,13 @@ export default function Dashboard() {
                        run={commodityIssueSummaryRun}
                        page={commodityIssueSummaryPage}
                        onPageChange={setcommodityIssueSummaryPage}
+                    />
+              ) : selectedReport.kind === "stock-summary" ? (
+              
+                     <StockSummaryReport
+                       run={stockSummaryRun}
+                       page={stockSummaryPage}
+                       onPageChange={setstockSummaryPage}
                     />
               ) : (
 

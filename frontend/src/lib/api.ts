@@ -1198,7 +1198,45 @@ export async function fetchCommodityIssueSummaryReportData(
     };
 }
 
+export type StockSummaryLine = {
+    warehouseId: string;
+    region: string | null; province: string | null; city: string | null; healthFacility: string | null;
+    warehouseCode: string | null; warehouseName: string | null;
+    productCode: string | null; productDescription: string | null; uom: string | null;
+    openingBalance: number; receivedQty: number; issuedQty: number;
+    lossesAdjustments: number; disposedQty: number; balanceQty: number;
+};
 
+export type StockSummaryData = {
+    items: StockSummaryLine[];
+    extractedOn: string | null;
+    period: { fromDate: string; toDate: string } | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchStockSummaryReportData(
+    templateId: number | null,
+    filters?: ReportFilters,
+    page = 1,
+    perPage?: number
+): Promise<StockSummaryData> {
+    const params = new URLSearchParams();
+    if (templateId) params.set("template_id", String(templateId));
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    applyFilters(params, filters);
+
+    const response = await apiFetch(`/api/reports/stock-summary/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: data.items as StockSummaryLine[],
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        period: data.period ? { fromDate: data.period.from_date, toDate: data.period.to_date } : null,
+        pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+    };
+}
 
 
 
