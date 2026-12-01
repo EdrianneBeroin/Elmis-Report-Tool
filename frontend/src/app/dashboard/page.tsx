@@ -299,7 +299,7 @@ type PoolReport =
 const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report", "batch-wise-statement", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary"];
 const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary"];
 const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary"];
-const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "stock-summary"];
+const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "commodity-issue-detail"];
 const forFiscalYear_list = ["dispense"];
 // covers a whole fiscal year, so only the fiscal year picker is shown
 const forFiscalYearOnly_list = ["batch-wise-statement"];

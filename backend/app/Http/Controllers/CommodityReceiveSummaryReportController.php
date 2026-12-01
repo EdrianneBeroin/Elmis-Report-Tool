@@ -11,7 +11,7 @@ use Throwable;
 class CommodityReceiveSummaryReportController extends Controller
 {
     // ERP form id of "Commodity Receive Summary". Saved templates are stored and checked under this id.
-    //private const FORM_ID = 6306;
+    private const FORM_ID = 6306;
 
     private const DEFAULT_PER_PAGE = 500;
 

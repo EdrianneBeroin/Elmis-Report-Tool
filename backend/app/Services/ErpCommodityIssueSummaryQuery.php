@@ -277,7 +277,8 @@ FROM (
     UNION ALL
 
     -- Offline (mobile) issues: already flat in their own table.
-    SELECT 'Direct Commodity Issue', SH.[Shipment No], SH.[Shipment Date]
+    -- Shown in the user's local time, like the online part above (stored in UTC).
+    SELECT 'Direct Commodity Issue', SH.[Shipment No], DATEADD(MINUTE, @TimeOffset, SH.[Shipment Date])
          , '[' + SH.[Warehouse Code] + '] ' + SH.[Warehouse Name], SH.[Against Name]
          , ISNULL(SH.[Description], ''), ISNULL(SH.CarrierName, ''), ISNULL(SH.TelephoneNo, ''), ISNULL(SH.[weight], 0)
          , ISNULL(SH.remarks, ''), SH.[Document Status]

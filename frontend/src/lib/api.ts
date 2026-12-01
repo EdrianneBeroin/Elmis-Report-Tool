@@ -249,6 +249,7 @@ export type ReportFilters = {
   sdpIds?: number[];
   fromDate?: string | null;
   toDate?: string | null;
+  receivingWarehouseIds?: string[];
 };
 
 export type PeriodOption = {

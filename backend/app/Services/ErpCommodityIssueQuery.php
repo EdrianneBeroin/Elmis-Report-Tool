@@ -205,7 +205,8 @@ SELECT X.*{{TOTAL_COLUMN}}
 FROM
 (
     SELECT L.DocNo AS [Issue No]
-         , RH.ReleasedDate AS [Issued Date]
+         -- Stored in UTC: shown in the user's local time (same for the offline part below).
+         , DATEADD(MINUTE, @TimeOffset, RH.ReleasedDate) AS [Issued Date]
          , ISNULL(Z.ListValue, '') AS [Unit]
          , L.UnitCost AS [Unit Cost]
          , L.Qty AS [Issued Quantity]
@@ -261,7 +262,7 @@ FROM
     UNION ALL
 
     -- Offline (mobile) issues: already flat in their own table.
-    SELECT SH.[Shipment No], SH.[Shipment Date], SH.[UOM], SH.[UnitCost], SH.[Quantity], SH.[Quantity] * SH.[UnitCost]
+    SELECT SH.[Shipment No], DATEADD(MINUTE, @TimeOffset, SH.[Shipment Date]), SH.[UOM], SH.[UnitCost], SH.[Quantity], SH.[Quantity] * SH.[UnitCost]
          , CAST(SH.[BatchNo] AS NVARCHAR(50)), SH.[ExpiryDate], SH.[VVM Stage], SH.[HealthFacilityType], SH.[HFName]
          , SH.[Product Group], SH.[Product Code], SH.[Product Description]
          , SH.[Warehouse Name], SH.[Post Business Unit Name]

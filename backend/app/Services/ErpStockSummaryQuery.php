@@ -15,7 +15,11 @@ use PDO;
 //                         EXCLUDING Stock Adjustment (1042) and Commodity Dispose (1265)
 //   Losses/Adjustments  = net of Stock Adjustment (1042) in the period (negative = loss)
 //   Disposed Qty        = Commodity Dispose (1265) in the period
-//   Balance Qty         = Opening + Received - Issued + Losses/Adjustments - Disposed
+//   Balance Qty         = everything posted up to To, with the SAME rule as Opening Balance,
+//                         so this period's Balance is always next period's Opening (carry-over).
+//                         Usually equal to Opening + Received - Issued + Losses/Adjustments - Disposed;
+//                         run review-fixes/check-in-ssms.sql PART 2 to list any product where it is not.
+// Products are read for the signed-in organization only (a product in 2 orgs would otherwise show twice).
 class ErpStockSummaryQuery
 {
     private const TOTAL_COLUMN = '__total';
@@ -185,6 +189,8 @@ CREATE CLUSTERED INDEX IX_W ON #W(WarehouseId);
 --    Online-sync documents (1266, 1269) are left out, like the old report.
 SELECT A.ProductId, A.WarehouseId,
   SUM(CASE WHEN A.PostDate < @FromUtc AND P.IsSerial = 0 THEN A.Qty ELSE 0 END) AS Opening,
+  -- Closing = the Opening rule up to To, so it carries over to the next period's Opening.
+  SUM(CASE WHEN P.IsSerial = 0 THEN A.Qty ELSE 0 END) AS Closing,
   SUM(CASE WHEN A.PostDate >= @FromUtc AND P.DocStatus = 3 AND A.Qty > 0
             AND (A.DocType NOT IN (1042, 1265, 1270) OR (A.DocType = 1042 AND A.RackTransferId <> 0))
            THEN A.Qty ELSE 0 END) AS Received,
@@ -200,7 +206,7 @@ INTO #S
 FROM [inventory].[StockTransaction] A WITH (NOLOCK)
 INNER JOIN #W ON #W.WarehouseId = A.WarehouseId
 INNER JOIN [inventory].[Product] P WITH (NOLOCK)
-    ON P.TenantId = A.TenantId AND P.ProductId = A.ProductId AND P.AllowInventory = 1
+    ON P.TenantId = A.TenantId AND P.OrgId = {{ORG_ID}} AND P.ProductId = A.ProductId AND P.AllowInventory = 1
 WHERE A.TenantId = {{TENANT_ID}}
   AND A.PostDate < @ToUtc
   AND A.DocType NOT IN (1266, 1269){{LINE_WHERE}}
@@ -214,10 +220,11 @@ SELECT W.WarehouseId AS [Warehouse Id]
      , P.ProductCode AS [Product Code], P.ProductDesc AS [Product Description], U.ListValue AS [UOM]
      , S.Opening AS [Opening Balance], S.Received AS [Received Qty], S.Issued AS [Issued Qty]
      , S.LossAdj AS [Losses Adjustments], S.Disposed AS [Disposed Qty]
-     , S.Opening + S.Received - S.Issued + S.LossAdj - S.Disposed AS [Balance Qty]{{TOTAL_COLUMN}}
+     , S.Closing AS [Balance Qty]{{TOTAL_COLUMN}}
 FROM #S S
 INNER JOIN #W W ON W.WarehouseId = S.WarehouseId
-INNER JOIN [inventory].[Product] P WITH (NOLOCK) ON P.TenantId = {{TENANT_ID}} AND P.ProductId = S.ProductId
+INNER JOIN [inventory].[Product] P WITH (NOLOCK)
+    ON P.TenantId = {{TENANT_ID}} AND P.OrgId = {{ORG_ID}} AND P.ProductId = S.ProductId
 LEFT JOIN [system].[ListValue] U WITH (NOLOCK)
     ON U.TenantId = {{TENANT_ID}} AND U.OrgId = P.OrgId AND U.ListValueId = P.UOMId AND U.ListId = 88
 {{ORDER_BY}}{{PAGING}}
