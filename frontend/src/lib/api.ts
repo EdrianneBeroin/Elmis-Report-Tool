@@ -1277,5 +1277,42 @@ export async function fetchOutboundSummaryReportData(
     pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
   };
 }
+export type InboundSummaryLine = {
+    receiveNo: string | null; receiveDate: string | null; supplierName: string | null; programmeName: string | null;
+    referenceDocNo: string | null; productCode: string | null; productDesc: string | null; batchNo: string | null;
+    expiryDate: string | null; quantity: number; uom: string | null; unitCost: number; totalCost: number;
+    packQty: number; length: number; width: number; height: number; grossWeight: number; cartons: number; cbm: number;
+    qcStatus: string | null; createdUser: string | null; office: string | null;
+};
 
+export type InboundSummaryData = {
+    items: InboundSummaryLine[];
+    extractedOn: string | null;
+    period: { fromDate: string; toDate: string } | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchInboundSummaryReportData(
+    templateId: number | null,
+    filters?: ReportFilters,
+    page = 1,
+    perPage?: number
+): Promise<InboundSummaryData> {
+    const params = new URLSearchParams();
+    if (templateId) params.set("template_id", String(templateId));
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    applyFilters(params, filters);
+
+    const response = await apiFetch(`/api/reports/inbound-summary/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: data.items as InboundSummaryLine[],
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        period: data.period ? { fromDate: data.period.from_date, toDate: data.period.to_date } : null,
+        pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+    };
+}
 

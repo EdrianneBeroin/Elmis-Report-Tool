@@ -26,6 +26,7 @@ use App\Http\Controllers\CommodityReceiveSummaryReportController;
 use App\Http\Controllers\CommodityIssueSummaryReportController;
 use App\Http\Controllers\StockSummaryReportController;
 use App\Http\Controllers\OutboundSummaryReportController;
+use App\Http\Controllers\InboundSummaryReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -68,4 +69,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/reports/commodity-issue-summary/data', [CommodityIssueSummaryReportController::class, 'show']);
     Route::get('/reports/stock-summary/data', [StockSummaryReportController::class, 'show']);
     Route::get('/reports/outbound-summary/data', [OutboundSummaryReportController::class, 'show']);
+    Route::get('/reports/inbound-summary/data', [InboundSummaryReportController::class, 'show']);
 });
