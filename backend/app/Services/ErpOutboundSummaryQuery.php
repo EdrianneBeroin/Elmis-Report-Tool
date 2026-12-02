@@ -24,7 +24,8 @@ class ErpOutboundSummaryQuery
     private const TOTAL_COLUMN = '__total';
 
     // One PDF section per issuing office, then template 20060's order: Posted Date, Shipment No.
-    private const ORDER_BY = 'ORDER BY X.[Office], X.[Posted Date], X.[Shipment No], X.[SKU], X.[Batch No]';
+    // Extra columns at the end keep the order fixed, so paging never repeats or skips a row between pages.
+    private const ORDER_BY = 'ORDER BY X.[Office], X.[Posted Date], X.[Shipment No], X.[SKU], X.[Batch No], X.[Exp Date], X.[Control No], X.[Unit Cost], X.[Quantity]';
 
     public static function run(
         int $tenantId,

@@ -25,7 +25,8 @@ class ErpStockSummaryQuery
     private const TOTAL_COLUMN = '__total';
 
     // One PDF section per warehouse, products by code inside it.
-    private const ORDER_BY = 'ORDER BY W.WarehouseName, W.WarehouseId, P.ProductCode';
+    // S.ProductId at the end keeps the order fixed, so paging never repeats or skips a row between pages.
+    private const ORDER_BY = 'ORDER BY W.WarehouseName, W.WarehouseId, P.ProductCode, S.ProductId';
 
     public static function run(
         int $tenantId,

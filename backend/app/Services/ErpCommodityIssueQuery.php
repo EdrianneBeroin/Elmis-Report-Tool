@@ -14,7 +14,8 @@ class ErpCommodityIssueQuery
     private const TOTAL_COLUMN = '__total';
 
     // Same order as the print: issuing warehouse, product group, product, then date and issue no.
-    private const ORDER_BY = 'ORDER BY X.[Warehouse Name], X.[Product Group], X.[Product Code], X.[Issued Date], X.[Issue No]';
+    // Extra columns at the end keep the order fixed, so paging never repeats or skips a row between pages.
+    private const ORDER_BY = 'ORDER BY X.[Warehouse Name], X.[Product Group], X.[Product Code], X.[Issued Date], X.[Issue No], X.[Batch Number], X.[Expiry Date], X.[Unit Cost], X.[Issued Quantity], X.[VVM Stage]';
 
     public static function run(
         int $tenantId,

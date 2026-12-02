@@ -17,7 +17,8 @@ class ErpCommodityIssueSummaryQuery
     private const TOTAL_COLUMN = '__total';
 
     // One PDF section per central warehouse (office of the issuing warehouse), then date and issue no.
-    private const ORDER_BY = 'ORDER BY X.[Central Warehouse Name], X.[Issued Date], X.[Issue No]';
+    // Extra columns at the end keep the order fixed, so paging never repeats or skips a row between pages.
+    private const ORDER_BY = 'ORDER BY X.[Central Warehouse Name], X.[Issued Date], X.[Issue No], X.[Issuing From], X.[RSD No], X.[PTR No], X.[RIS No], X.[BL No], X.[GP No], X.[PL No], X.[NOD No], X.[RFI No]';
 
     public static function run(
         int $tenantId,
@@ -220,29 +221,36 @@ INNER JOIN #W W ON W.WarehouseId = F.WarehouseId
 LEFT JOIN #SDL RSD ON RSD.DocId = F.DocId AND RSD.ActionId = 6 AND RSD.LineId = F.LineId
 OPTION (RECOMPILE);
 
--- 5. "Received by" names, only for the ids in #H.
-SELECT X.AgainstId, X.AgainstCode, X.AgainstName INTO #Ag
+-- 5. "Received by" names, only for the ids in #H. ONE row per id (if an id is found in two lists,
+--    the first list wins: supplier, warehouse, employee, reason, reporting entity), so an issue is never doubled.
+SELECT Y.AgainstId, Y.AgainstCode, Y.AgainstName INTO #Ag
 FROM (
-    SELECT A.VendorId AS AgainstId, A.VendorCode AS AgainstCode, A.VendorName AS AgainstName
+SELECT X.AgainstId, X.AgainstCode, X.AgainstName
+     , ROW_NUMBER() OVER (PARTITION BY X.AgainstId ORDER BY X.Pick) AS RN
+FROM (
+    SELECT A.VendorId AS AgainstId, A.VendorCode AS AgainstCode, A.VendorName AS AgainstName, 1 AS Pick
     FROM [purchase].[Vendor] A WITH (NOLOCK)
     INNER JOIN [system].[ListValue] B WITH (NOLOCK)
         ON A.TenantId = B.TenantId AND A.OrgId = B.OrgId AND B.ListId = 29 AND A.VendorGroupId = B.ListValueId
     WHERE A.TenantId = {{TENANT_ID}} AND A.OrgId = {{ORG_ID}} AND A.VendorId IN (SELECT AgainstId FROM #H)
     UNION ALL
-    SELECT A.WarehouseId, A.WarehouseCode, A.WarehouseName FROM [inventory].[Warehouse] A WITH (NOLOCK)
+    SELECT A.WarehouseId, A.WarehouseCode, A.WarehouseName, 2 FROM [inventory].[Warehouse] A WITH (NOLOCK)
     WHERE A.TenantId = {{TENANT_ID}} AND A.OrgId = {{ORG_ID}} AND A.WarehouseId IN (SELECT AgainstId FROM #H)
     UNION ALL
-    SELECT A.EmpId, A.EmpCode, A.NameWithInitials FROM [org].[Employee] A WITH (NOLOCK)
+    SELECT A.EmpId, A.EmpCode, A.NameWithInitials, 3 FROM [org].[Employee] A WITH (NOLOCK)
     WHERE A.TenantId = {{TENANT_ID}} AND A.OrgId = {{ORG_ID}} AND A.EmpId IN (SELECT AgainstId FROM #H)
     UNION ALL
-    SELECT A.ListValueId, A.ListValue, A.ListValue FROM [system].[ListValue] A WITH (NOLOCK)
+    SELECT A.ListValueId, A.ListValue, A.ListValue, 4 FROM [system].[ListValue] A WITH (NOLOCK)
     WHERE A.TenantId = {{TENANT_ID}} AND A.OrgId = {{ORG_ID}} AND A.ListId = 30 AND A.ListValueId <> 0
       AND A.ListValueId IN (SELECT AgainstId FROM #H)
     UNION ALL
-    SELECT A.ReportingEntityId, A.ReportingEntityCode + '[' + A.ReportingEntityName + ']', A.ReportingEntityName
+    SELECT A.ReportingEntityId, A.ReportingEntityCode + '[' + A.ReportingEntityName + ']', A.ReportingEntityName, 5
     FROM [inventory].[ReportingEntity] A WITH (NOLOCK)
     WHERE A.TenantId = {{TENANT_ID}} AND A.OrgId = {{ORG_ID}} AND A.ReportingEntityId IN (SELECT AgainstId FROM #H)
-) X;
+) X
+) Y
+WHERE Y.RN = 1;
+CREATE CLUSTERED INDEX IX_Ag ON #Ag(AgainstId);
 
 -- 6. Rows (DISTINCT = the original's GROUP BY), plus offline (mobile) issues, one page.
 SELECT X.*{{TOTAL_COLUMN}}

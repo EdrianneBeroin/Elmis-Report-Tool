@@ -16,7 +16,8 @@ class ErpCommodityReceiveSummaryQuery
     private const TOTAL_COLUMN = '__total';
 
     // Office first (one PDF section per office), then the old print's order: created date.
-    private const ORDER_BY = 'ORDER BY X.[Office], X.[Created Date], X.[Receive No]';
+    // Extra columns at the end keep the order fixed, so paging never repeats or skips a row between pages.
+    private const ORDER_BY = 'ORDER BY X.[Office], X.[Created Date], X.[Receive No], X.[To Code], X.[Tranche], X.[RSD No]';
 
     public static function run(
         int $tenantId,
@@ -239,7 +240,7 @@ FROM (
          , CASE H.AgainstType WHEN 1008 THEN 'Supplier' WHEN 1030 THEN 'Warehouse' END AS [Against Type]
          , B.AgainstCode AS [From Code], B.AgainstName AS [From Name]
          , C.WarehouseCode AS [To Code], C.WarehouseName AS [To Name]
-         , D.ListValue AS [Status], E.DisplayName AS [Created User], H.CreatedDate AS [Created Date]
+         , D.ListValue AS [Status], E.DisplayName AS [Created User], DATEADD(MINUTE, @TimeOffset, H.CreatedDate) AS [Created Date]
          , F.Tranche AS [Tranche]
          , CASE WHEN H.ProcessId = 129 THEN F.RefDocNo ELSE 'N/A' END AS [RSD No]
          , H.ProvinceEng AS [Region], H.DistrictEng AS [Province], H.LLGEng AS [City], H.SDPEng AS [Office]
@@ -260,7 +261,7 @@ FROM (
     -- Offline (mobile) receipts: already flat in their own table.
     SELECT SH.[Shipment No], DATEADD(MINUTE, @TimeOffset, SH.[Posted Date]), SH.[AgainstType]
          , SH.[Against Code], SH.[Against Name], SH.[Warehouse Code], SH.[Warehouse Name]
-         , SH.[Document Status], SH.[Created User], SH.[Created Date], '', 'N/A'
+         , SH.[Document Status], SH.[Created User], DATEADD(MINUTE, @TimeOffset, SH.[Created Date]), '', 'N/A'
          , SH.[Province], SH.[District], SH.[LLG], SH.[SDP], SH.[Post Business Unit Name]
     FROM [schedule].[CommodityReceivedDetailMobileOffline] SH WITH (NOLOCK)
     WHERE SH.TenantId = {{TENANT_ID}}
