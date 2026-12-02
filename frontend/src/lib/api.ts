@@ -1239,5 +1239,43 @@ export async function fetchStockSummaryReportData(
     };
 }
 
+export type OutboundSummaryLine = {
+  endUser: string | null; controlNo: string | null; sourceSupplier: string | null; dateReleased: string | null;
+  sku: string | null; itemDescription: string | null; expDate: string | null;
+  quantity: number; uom: string | null; unitCost: number; totalCost: number;
+  qtyPerCarton: number; height: number; width: number; length: number; weightKg: number;
+  cartons: number; cbm: number; recipient: string | null; shipmentNo: string | null; office: string | null;
+};
+
+export type OutboundSummaryData = {
+  items: OutboundSummaryLine[];
+  extractedOn: string | null;
+  period: { fromDate: string; toDate: string } | null;
+  pagination: ReportPagination | null;
+};
+
+export async function fetchOutboundSummaryReportData(
+  templateId: number | null,
+  filters?: ReportFilters,
+  page = 1,
+  perPage?: number
+): Promise<OutboundSummaryData> {
+  const params = new URLSearchParams();
+  if (templateId) params.set("template_id", String(templateId));
+  params.set("page", String(page));
+  if (perPage) params.set("per_page", String(perPage));
+  applyFilters(params, filters);
+
+  const response = await apiFetch(`/api/reports/outbound-summary/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+  const data = await response.json();
+  const p = data.pagination;
+
+  return {
+    items: data.items as OutboundSummaryLine[],
+    extractedOn: (data.extracted_on ?? null) as string | null,
+    period: data.period ? { fromDate: data.period.from_date, toDate: data.period.to_date } : null,
+    pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+  };
+}
 
 
