@@ -1,0 +1,212 @@
+﻿import { useEffect, useState } from "react";
+import { NoRecordsDialog } from "./NoRecordsDialog";
+import {
+    describeApiError,
+    fetchAbcInventoryReportData,
+    type AbcInventoryData,
+    type AbcInventoryLine,
+    type ReportFilters,
+} from "@/lib/api";
+import { ReportPager } from "./ReportPager";
+import { downloadAbcInventoryPdf, qty, slashDate } from "./abcInventoryPdf";
+
+const PDF_MAX_ROWS = 5000;
+
+const COLUMNS: Array<{ key: keyof AbcInventoryLine; label: string; kind?: "date" | "qty" }> = [
+    { key: "warehouseName", label: "Warehouse" },
+    { key: "productCode", label: "Product Code" },
+    { key: "productDesc", label: "Product Description" },
+    { key: "batchNo", label: "Batch No" },
+    { key: "expiryDate", label: "Expiry Date", kind: "date" },
+    { key: "programmeName", label: "Programme Name" },
+    { key: "stockBalance", label: "Stock Balance", kind: "qty" },
+    { key: "uom", label: "Default UOM" },
+    { key: "qcPending", label: "QC Pending Quantity", kind: "qty" },
+    { key: "qcPassed", label: "QC Passed Quantity", kind: "qty" },
+    { key: "qcFailed", label: "QC Failed Quantity", kind: "qty" },
+    { key: "quarantine", label: "Quarantine Quantity", kind: "qty" },
+    { key: "disposed", label: "Dispose Quantity", kind: "qty" },
+    { key: "damaged", label: "Damaged Quantity", kind: "qty" },
+    { key: "reserved", label: "Reserved Quantity", kind: "qty" },
+    { key: "available", label: "Quantity Available for Allocation", kind: "qty" },
+];
+
+function cell(line: AbcInventoryLine, col: (typeof COLUMNS)[number]): string {
+    const v = line[col.key];
+    if (v === null || v === undefined) return "";
+    if (col.kind === "date") return slashDate(String(v));
+    if (col.kind === "qty") return qty(v as number);
+    return String(v);
+}
+
+export function AbcInventoryReport({
+    run,
+    page,
+    onPageChange,
+}: {
+    run: { templateId: number | null; filters: ReportFilters } | null;
+    page: number;
+    onPageChange: (page: number) => void;
+}) {
+    const requestKey = JSON.stringify({ run, page });
+    const [loaded, setLoaded] = useState<
+        { key: string; data: AbcInventoryData | null; error: string | null } | null
+    >(null);
+
+    useEffect(() => {
+        if (!run) return;
+        let cancelled = false;
+        fetchAbcInventoryReportData(run.templateId, run.filters, page)
+            .then((data) => {
+                if (cancelled) return;
+                setLoaded({ key: requestKey, data, error: null });
+            })
+            .catch((err) => {
+                if (cancelled) return;
+                setLoaded({ key: requestKey, data: null, error: describeApiError(err) });
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [run, page, requestKey]);
+
+    const settled = loaded?.key === requestKey;
+    const loading = run !== null && !settled;
+    const data = settled ? (loaded?.data ?? null) : null;
+    const pagination = data?.pagination ?? null;
+    const rows = data?.items ?? [];
+    const firstRowNumber = pagination ? (pagination.page - 1) * pagination.perPage + 1 : 1;
+    const error = settled ? (loaded?.error ?? null) : null;
+
+    const [printing, setPrinting] = useState(false);
+    const [pdfMessage, setPdfMessage] = useState<string | null>(null);
+    async function exportPdf(mode: "save" | "print" = "save") {
+        if (!run) return;
+        setPdfMessage(null);
+        if (pagination && pagination.total > PDF_MAX_ROWS) {
+            setPdfMessage(
+                `This scope has ${pagination.total.toLocaleString()} rows. The PDF holds up to ${PDF_MAX_ROWS.toLocaleString()}: ` +
+                "pick fewer warehouses or offices."
+            );
+            return;
+        }
+        setPrinting(true);
+        try {
+            const all = await fetchAbcInventoryReportData(run.templateId, run.filters, 1, PDF_MAX_ROWS);
+            await downloadAbcInventoryPdf({ rows: all.items, mode });
+        } catch (err) {
+            setPdfMessage(describeApiError(err));
+        } finally {
+            setPrinting(false);
+        }
+    }
+
+    const [dismissedEmptyKey, setDismissedEmptyKey] = useState<string | null>(null);
+    const emptyKey = settled && error === null && run !== null && rows.length === 0 ? requestKey : null;
+
+    const buttonStyle = {
+        borderColor: "var(--series-1)",
+        color: "var(--series-1)",
+        backgroundColor: "var(--hue-teal-soft)",
+    };
+
+    return (
+        <>
+            <NoRecordsDialog
+                open={emptyKey !== null && emptyKey !== dismissedEmptyKey}
+                onClose={() => setDismissedEmptyKey(emptyKey)}
+            />
+            {rows.length > 0 && (
+                <div className="print:hidden flex items-center justify-end gap-2 pb-2">
+                    {pdfMessage && (
+                        <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+                            {pdfMessage}
+                        </span>
+                    )}
+                    <button
+                        type="button"
+                        onClick={() => exportPdf()}
+                        disabled={printing}
+                        className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        {printing ? "Preparing…" : "Download PDF"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportPdf("print")}
+                        disabled={printing}
+                        className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Print
+                    </button>
+                </div>
+            )}
+            <div className="overflow-x-auto rounded-xl border" style={{ borderColor: "var(--border-hairline)" }}>
+                {data?.extractedOn && (
+                    <div className="px-3 pt-2.5 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                        Report Extracted Date: {slashDate(data.extractedOn)}
+                    </div>
+                )}
+
+                <table className="w-full text-xs rows-violet">
+                    <thead>
+                        <tr style={{ backgroundColor: "var(--hue-violet-soft)" }}>
+                            <th className="text-left font-semibold px-3 py-2 whitespace-nowrap" style={{ color: "var(--hue-violet)" }}>
+                                S.N
+                            </th>
+                            {COLUMNS.map((col) => (
+                                <th
+                                    key={col.key}
+                                    className="text-left font-semibold px-3 py-2 whitespace-nowrap"
+                                    style={{ color: "var(--hue-violet)" }}
+                                >
+                                    {col.label}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y" style={{ borderColor: "var(--border-hairline)" }}>
+                        {rows.length === 0 && (
+                            <tr>
+                                <td colSpan={COLUMNS.length + 1} className="p-0">
+                                    <div className="sticky left-0 px-3 py-6" style={{ color: "var(--text-muted)", maxWidth: "100vw" }}>
+                                        {loading
+                                            ? "Loading…"
+                                            : error
+                                                ? error
+                                                : run === null
+                                                    ? "Choose a scope above, then press Generate."
+                                                    : "No stock for this scope."}
+                                    </div>
+                                </td>
+                            </tr>
+                        )}
+                        {rows.map((line, i) => (
+                            <tr key={`${line.productCode}-${line.batchNo}-${i}`} className="striped">
+                                <td className="px-3 py-2 text-right" style={{ color: "var(--text-secondary)" }}>
+                                    {firstRowNumber + i}
+                                </td>
+                                {COLUMNS.map((col) => (
+                                    <td
+                                        key={col.key}
+                                        className="px-3 py-2 whitespace-nowrap"
+                                        style={{
+                                            color: col.key === "productCode" ? "var(--text-primary)" : "var(--text-secondary)",
+                                            textAlign: col.kind === "qty" ? "right" : "left",
+                                        }}
+                                    >
+                                        {cell(line, col)}
+                                    </td>
+                                ))}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+
+                <ReportPager pagination={pagination} loading={loading} onPageChange={onPageChange} />
+            </div>
+        </>
+    );
+}

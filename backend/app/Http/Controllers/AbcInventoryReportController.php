@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\ErpAbcInventoryQuery;
+use App\Services\ErpReportTemplateDirectory;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+class AbcInventoryReportController extends Controller
+{
+    private const FORM_ID = 6371;
+
+    private const DEFAULT_PER_PAGE = 500;
+
+    private const MAX_PER_PAGE = 5000;
+
+    public function show(Request $request)
+    {
+        $validated = $request->validate([
+            'template_id' => ['nullable', 'integer'],
+            'warehouse_ids' => ['nullable', 'array'],
+            'warehouse_ids.*' => ['integer'],
+            'product_ids' => ['nullable', 'array'],
+            'product_ids.*' => ['integer'],
+            'product_group_ids' => ['nullable', 'array'],
+            'product_group_ids.*' => ['integer'],
+            'province_ids' => ['nullable', 'array'],
+            'province_ids.*' => ['integer'],
+            'district_ids' => ['nullable', 'array'],
+            'district_ids.*' => ['integer'],
+            'llg_ids' => ['nullable', 'array'],
+            'llg_ids.*' => ['integer'],
+            'sdp_ids' => ['nullable', 'array'],
+            'sdp_ids.*' => ['integer'],
+            'include_zero' => ['nullable', 'boolean'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
+        ]);
+
+        $user = $request->user();
+        $tenantId = (int) config('erp.tenant_id');
+        $orgId = (int) $user->org_id;
+        $userId = (int) $user->erp_user_id;
+
+        if (! empty($validated['template_id'])
+            && ! ErpReportTemplateDirectory::isGrantedTo($tenantId, self::FORM_ID, $userId, $orgId, (int) $validated['template_id'])) {
+            throw ValidationException::withMessages([
+                'template_id' => 'This saved template is not available to your account.',
+            ]);
+        }
+
+        $warehouseIds = self::idList($validated['warehouse_ids'] ?? null);
+        $provinceIds = self::idList($validated['province_ids'] ?? null);
+        $districtIds = self::idList($validated['district_ids'] ?? null);
+        $llgIds = self::idList($validated['llg_ids'] ?? null);
+        $sdpIds = self::idList($validated['sdp_ids'] ?? null);
+
+        $useDefaultOffice = $warehouseIds === null && $provinceIds === null && $districtIds === null
+            && $llgIds === null && $sdpIds === null;
+
+        $page = (int) ($validated['page'] ?? 1);
+        $perPage = (int) ($validated['per_page'] ?? self::DEFAULT_PER_PAGE);
+
+        try {
+            $items = ErpAbcInventoryQuery::run(
+                tenantId: $tenantId,
+                userId: $userId,
+                warehouseIds: $warehouseIds,
+                productIds: self::idList($validated['product_ids'] ?? null),
+                productGroupIds: self::idList($validated['product_group_ids'] ?? null),
+                provinceIds: $provinceIds,
+                districtIds: $districtIds,
+                llgIds: $llgIds,
+                sdpIds: $sdpIds,
+                useDefaultOffice: $useDefaultOffice,
+                includeZero: (bool) ($validated['include_zero'] ?? false),
+                page: $page,
+                perPage: $perPage,
+                total: $total,
+            );
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'message' => 'Could not load live report data from the ERP.',
+            ], 502);
+        }
+
+        return response()->json([
+            'items' => array_map([self::class, 'mapRow'], $items),
+            'extracted_on' => date('Y-m-d'),
+            'pagination' => [
+                'page' => $page,
+                'per_page' => $perPage,
+                'total' => $total,
+                'total_pages' => $perPage > 0 ? (int) ceil($total / $perPage) : 1,
+            ],
+        ]);
+    }
+
+    private static function mapRow(array $row): array
+    {
+        $text = static function ($v) {
+            if ($v === null) {
+                return null;
+            }
+            $t = trim((string) $v);
+
+            return $t === '' ? null : $t;
+        };
+        $num = static fn ($v) => $v === null || $v === '' ? 0.0 : (float) $v;
+        $date = static fn ($v) => is_string($v) && (int) substr($v, 0, 4) >= 1900 ? substr($v, 0, 10) : null;
+
+        return [
+            'productCode' => $text($row['Product Code'] ?? null),
+            'productDesc' => $text($row['Product Description'] ?? null),
+            'batchNo' => $text($row['Batch No'] ?? null),
+            'expiryDate' => $date($row['Expiry Date'] ?? null),
+            'programmeName' => $text($row['Programme Name'] ?? null),
+            'stockBalance' => $num($row['Stock Balance'] ?? null),
+            'uom' => $text($row['Default UOM'] ?? null),
+            'qcPending' => $num($row['QC Pending Quantity'] ?? null),
+            'qcPassed' => $num($row['QC Passed Quantity'] ?? null),
+            'qcFailed' => $num($row['QC Failed Quantity'] ?? null),
+            'quarantine' => $num($row['Quarantine Quantity'] ?? null),
+            'disposed' => $num($row['Disposed Quantity'] ?? null),
+            'damaged' => $num($row['Damaged Quantity'] ?? null),
+            'reserved' => $num($row['Reserved Quantity'] ?? null),
+            'available' => $num($row['Available for Allocation Quantity'] ?? null),
+            'region' => $text($row['Region'] ?? null),
+            'province' => $text($row['Province'] ?? null),
+            'lgu' => $text($row['LGU'] ?? null),
+            'warehouseName' => $text($row['Warehouse Name'] ?? null),
+        ];
+    }
+
+    private static function idList(?array $ids): ?string
+    {
+        if (empty($ids)) {
+            return null;
+        }
+
+        return implode(',', array_map('intval', $ids));
+    }
+}

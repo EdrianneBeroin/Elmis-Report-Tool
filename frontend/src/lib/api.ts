@@ -1316,3 +1316,44 @@ export async function fetchInboundSummaryReportData(
     };
 }
 
+
+export type AbcInventoryLine = {
+    productCode: string | null; productDesc: string | null; batchNo: string | null; expiryDate: string | null;
+    programmeName: string | null; stockBalance: number; uom: string | null;
+    qcPending: number; qcPassed: number; qcFailed: number; quarantine: number; disposed: number; damaged: number;
+    reserved: number; available: number;
+    region: string | null; province: string | null; lgu: string | null; warehouseName: string | null;
+};
+
+export type AbcInventoryData = {
+    items: AbcInventoryLine[];
+    extractedOn: string | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchAbcInventoryReportData(
+    templateId: number | null,
+    filters?: ReportFilters,
+    page = 1,
+    perPage?: number
+): Promise<AbcInventoryData> {
+    const params = new URLSearchParams();
+    if (templateId) params.set("template_id", String(templateId));
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    applyFilters(params, filters);
+    params.delete("from_date");
+    params.delete("to_date");
+
+    const response = await apiFetch(`/api/reports/abc-inventory/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: data.items as AbcInventoryLine[],
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+    };
+}
+
+

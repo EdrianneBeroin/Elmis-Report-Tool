@@ -35,6 +35,7 @@ import { CommodityIssueSummaryReport } from "./CommodityIssueSummaryReport";
 import { StockSummaryReport } from "./StockSummaryReport";
 import { OutboundSummaryReport } from "./OutboundSummaryReport";
 import { InboundSummaryReport } from "./InboundSummaryReport";
+import { AbcInventoryReport } from "./AbcInventoryReport";
 
 type ReportBase = {
   id: string;
@@ -274,6 +275,17 @@ type InboundSummaryEntry = {
     submittedOn: string;
     reportKey: string;
 };
+type AbcInventoryEntry = {
+    kind: "abc-inventory";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
 
 type ReceiveReportEntry = {
   kind: "pending-receive" | "receive-status" | "dispose-detail" | "batch-wise-statement" | "in-transit" | "requisition-summary";
@@ -319,12 +331,13 @@ type PoolReport =
     | CommodityIssueSummaryEntry
     | StockSummaryEntry
     | OutboundSummaryEntry
-    | InboundSummaryEntry;
+    | InboundSummaryEntry
+    | AbcInventoryEntry;
 
 // report key for conditioned filter
-const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report", "batch-wise-statement", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary"];
-const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary"];
-const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary"];
+const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report", "batch-wise-statement", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary", "abc-inventory"];
+const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "abc-inventory"];
+const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary", "abc-inventory"];
 const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "commodity-issue-detail", "outbound-summary", "stock-summary", "inbound-summary"];
 const forFiscalYear_list = ["dispense"];
 // covers a whole fiscal year, so only the fiscal year picker is shown
@@ -638,6 +651,17 @@ const REPORTS: PoolReport[] = [
         submittedOn: "2026-12-01",
         reportKey: "inbound-summary",
     },
+    {
+        kind: "abc-inventory",
+        id: "RPT-ABC-001",
+        title: "ABC Inventory Report",
+        type: "Pipeline Inventory",
+        facility: "DOH Central Warehouse",
+        period: "Current",
+        submittedBy: "System",
+        submittedOn: "2026-12-04",
+        reportKey: "abc-inventory",
+    },
 ];
 
 
@@ -704,6 +728,8 @@ export default function Dashboard() {
   const [outboundSummaryPage, setOutboundSummaryPage] = useState(1);
   const [inboundSummaryRun, setInboundSummaryRun] = useState<RunScope | null>(null);
   const [inboundSummaryPage, setInboundSummaryPage] = useState(1);
+  const [abcInventoryRun, setAbcInventoryRun] = useState<RunScope | null>(null);
+  const [abcInventoryPage, setAbcInventoryPage] = useState(1);
 
   const [fundingSourceRun, setFundingSourceRun] = useState<number | null>(null);
   const [programmeRun, setProgrammeRun] = useState<number | null>(null);
@@ -882,6 +908,8 @@ export default function Dashboard() {
     setOutboundSummaryPage(1);
     setInboundSummaryRun(null)
     setInboundSummaryPage(1);
+    setAbcInventoryRun(null)
+    setAbcInventoryPage(1);
   }
 
   if (selectedId !== stockStatusResetKey) {
@@ -1049,6 +1077,8 @@ export default function Dashboard() {
       case "outbound-summary":
             return null;
       case "inbound-summary":
+            return null;
+      case "abc-inventory":
             return null;
       case "stock-detail":
         return remoteStockDetailTemplateId;
@@ -1360,7 +1390,7 @@ export default function Dashboard() {
                     selectedReport.kind === "stock-status" ||
                     selectedReport.kind === "near-expiry" ||
                                           selectedReport.kind === "stock-detail" ||
-                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report" || selectedReport.kind === "purchase-return-report" || selectedReport.kind === "vendor-info-report" || selectedReport.kind === "commodity-issue-detail" || selectedReport.kind === "commodity-receive-summary" || selectedReport.kind === "commodity-issue-summary" || selectedReport.kind === "stock-summary" || selectedReport.kind === "outbound-summary" || selectedReport.kind === "inbound-summary"
+                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report" || selectedReport.kind === "purchase-return-report" || selectedReport.kind === "vendor-info-report" || selectedReport.kind === "commodity-issue-detail" || selectedReport.kind === "commodity-receive-summary" || selectedReport.kind === "commodity-issue-summary" || selectedReport.kind === "stock-summary" || selectedReport.kind === "outbound-summary" || selectedReport.kind === "inbound-summary" || selectedReport.kind === "abc-inventory"
                   ) && (
                     <button
                       onClick={() => {
@@ -1507,6 +1537,14 @@ export default function Dashboard() {
                         } else if (selectedReport.kind === "inbound-summary") {
                             setInboundSummaryPage(1);
                             setInboundSummaryRun({
+                                templateId: null,
+                                filters: reportFilters,
+                                dateFrom: null,
+                                dateTo: null,
+                            });
+                        } else if (selectedReport.kind === "abc-inventory") {
+                            setAbcInventoryPage(1);
+                            setAbcInventoryRun({
                                 templateId: null,
                                 filters: reportFilters,
                                 dateFrom: null,
@@ -1733,6 +1771,12 @@ export default function Dashboard() {
                        run={inboundSummaryRun}
                        page={inboundSummaryPage}
                        onPageChange={setInboundSummaryPage}
+                    />
+              ) : selectedReport.kind === "abc-inventory" ? (
+                     <AbcInventoryReport
+                       run={abcInventoryRun}
+                       page={abcInventoryPage}
+                       onPageChange={setAbcInventoryPage}
                     />
               ) : (
 
