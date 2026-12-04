@@ -1,5 +1,4 @@
-﻿//"use client";
-
+﻿
 import { useEffect, useState } from "react";
 import { NoRecordsDialog } from "./NoRecordsDialog";
 import {
@@ -13,7 +12,7 @@ import { ReportPager } from "./ReportPager";
 import { downloadUserStatusPdf } from "./userStatusPdf";
 import { downloadReportCsv } from "./reportCsv";
 
-// The table's columns. To add/remove/reorder a column on screen AND in the PDF, change only this list.
+
 const COLUMNS: Array<{ key: keyof UserStatusLine; label: string }> = [
     { key: "userName", label: "User Name" },
     { key: "displayName", label: "Display Name" },
@@ -34,7 +33,7 @@ const COLUMNS: Array<{ key: keyof UserStatusLine; label: string }> = [
     { key: "createdDate", label: "Created" },
 ];
 
-// Colour for the Activity column.
+
 const ACTIVITY_COLOR: Record<string, string> = {
     Active: "var(--status-good, #16a34a)",
     "Semi-active": "var(--status-warning, #d97706)",
@@ -56,7 +55,7 @@ export function UserStatusReport({
     page: number;
     onPageChange: (page: number) => void;
 }) {
-    // Load data whenever "Generate" sets a new run, or the page number changes.
+  
     const requestKey = JSON.stringify({ run, page });
     const [loaded, setLoaded] = useState<
         { key: string; data: UserStatusData | null; error: string | null } | null
@@ -87,7 +86,7 @@ export function UserStatusReport({
     const firstRowNumber = pagination ? (pagination.page - 1) * pagination.perPage + 1 : 1;
     const error = settled ? (loaded?.error ?? null) : null;
 
-    // PDF / Print uses ALL rows in scope, not just the page on screen.
+   
     const [printing, setPrinting] = useState(false);
     async function exportPdf(mode: "save" | "print" = "save") {
         if (!run) return;
@@ -105,7 +104,7 @@ export function UserStatusReport({
         }
     }
 
-    // CSV carries the same rows as the PDF: every row in scope, not just the page on screen.
+    
     async function exportCsv() {
         if (!run) return;
         setPrinting(true);

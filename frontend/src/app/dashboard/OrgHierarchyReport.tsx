@@ -1,5 +1,4 @@
-﻿//"use client";
-
+﻿
 import { useEffect, useState } from "react";
 import { NoRecordsDialog } from "./NoRecordsDialog";
 import {
@@ -13,8 +12,7 @@ import { ReportPager } from "./ReportPager";
 import { downloadOrgHierarchyPdf } from "./orgHierarchyPdf";
 import { downloadReportCsv } from "./reportCsv";
 
-// The table's columns on screen. To add/remove/reorder a column on screen, change only this list.
-// (The PDF has its own list in orgHierarchyPdf.ts, matching the old print.)
+
 const COLUMNS: Array<{ key: keyof OrgHierarchyLine; label: string }> = [
     { key: "unitCode", label: "Unit Code" },
     { key: "unitName", label: "Unit Name" },
@@ -51,7 +49,7 @@ export function OrgHierarchyReport({
     page: number;
     onPageChange: (page: number) => void;
 }) {
-    // Load data whenever "Generate" sets a new run, or the page number changes.
+
     const requestKey = JSON.stringify({ run, page });
     const [loaded, setLoaded] = useState<
         { key: string; data: OrgHierarchyData | null; error: string | null } | null
@@ -82,7 +80,7 @@ export function OrgHierarchyReport({
     const firstRowNumber = pagination ? (pagination.page - 1) * pagination.perPage + 1 : 1;
     const error = settled ? (loaded?.error ?? null) : null;
 
-    // PDF / Print uses ALL rows in scope, not just the page on screen.
+  
     const [printing, setPrinting] = useState(false);
     async function exportPdf(mode: "save" | "print" = "save") {
         if (!run) return;
@@ -100,7 +98,7 @@ export function OrgHierarchyReport({
         }
     }
 
-    // CSV carries the same rows as the PDF: every row in scope, not just the page on screen.
+   
     async function exportCsv() {
         if (!run) return;
         setPrinting(true);

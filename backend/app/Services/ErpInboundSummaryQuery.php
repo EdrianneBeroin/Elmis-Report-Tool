@@ -5,18 +5,12 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 use PDO;
 
-// Inbound Summary Report (old eLMIS form 6278, print layout template 20119, over [reports].[CommodityReceivedDetail]),
-// rewritten filter-first. The old proc read every receipt ever made and all 1.6 million supporting documents
-// before filtering, so it ran 63 s for 8 receipts (the web page gives up at ~55 s).
-//   1. #R: receipt lines in scope (type 1045, Draft/Released, posted date, receiving warehouse, product, office).
-//   2. #D: their stock quantities per batch (serial/batch ledger + stock ledger), same rule as the old proc.
-//   3. Lookups only for those lines (names, programme, packing, supporting documents), plus offline receipts.
-// Same rows as the old proc: one per receipt line + batch + expiry + VVM + QC status.
+
 class ErpInboundSummaryQuery
 {
     private const TOTAL_COLUMN = '__total';
 
-    // One PDF section per receiving office, then posted date and receipt no. Extra columns keep paging stable.
+  
     private const ORDER_BY = 'ORDER BY X.[Office], X.[Posted Date], X.[Receive No], X.[Product Code], X.[Batch No], X.[Expiry Date], X.[Tranche], X.[Quantity]';
 
     public static function run(
@@ -51,7 +45,7 @@ class ErpInboundSummaryQuery
 
         $pdo = DB::connection('sqlsrv_report')->getPdo();
         $stmt = $pdo->prepare($sql);
-        // Dates are bound parameters, never pasted into the SQL text.
+       
         $stmt->bindValue(':from_date', $fromDate);
         $stmt->bindValue(':to_date', $toDate);
         $stmt->execute();
@@ -94,7 +88,7 @@ class ErpInboundSummaryQuery
         ?string $suppliers = null,
         ?string $productGroups = null,
     ): string {
-        // The same filters for online lines (R = receipt line, K = office of the receiving warehouse) and offline lines (SH).
+      
         $line = [];
         $off = [];
         $add = static function (?string $ids, string $onlineCol, string $offlineCol) use (&$line, &$off): void {
@@ -103,24 +97,24 @@ class ErpInboundSummaryQuery
                 $off[] = "{$offlineCol} IN ({$ids})";
             }
         };
-        // Warehouse box = the RECEIVING warehouse (the old AdjReasonString); offices = that warehouse's office.
+        
         $add($warehouses, 'R.WarehouseId', 'SH.WarehouseId');
         $add($products, 'R.ProductId', 'SH.ProductId');
         $add($provinces, 'K.ProvinceId', 'SH.ProvinceId');
         $add($districts, 'K.DistrictId', 'SH.DistrictId');
         $add($llgs, 'K.LLGId', 'SH.LLGId');
         $add($sdps, 'K.SDPId', 'SH.SDPId');
-        // Issuing Warehouse and Supplier boxes: who the stock was received FROM (old WarehouseString / VendorString).
+     
         $add($issuingWarehouses, 'A.AgainstId', 'SH.AgainstId');
         $add($suppliers, 'A.AgainstId', 'SH.AgainstId');
-        // Product Group box (old ProductGroupString).
+
         if ($productGroups !== null) {
             $line[] = "EXISTS (SELECT 1 FROM [inventory].[Product] PG WITH (NOLOCK)
       WHERE PG.TenantId = R.TenantId AND PG.ProductId = R.ProductId AND PG.ProductGroupId IN ({$productGroups}))";
             $off[] = "SH.ProductGroupId IN ({$productGroups})";
         }
 
-        // Default scope: the user's default office, at that office's own level, read ONCE into variables.
+        
         $declare = '';
         if ($useDefaultOffice) {
             $declare = "
@@ -161,7 +155,7 @@ WHERE UO.TenantId = {$tenantId} AND UO.UserId = {$userId} AND UO.IsDefault = 1;
         );
     }
 
-    // Only digits are allowed into the SQL text (stops SQL injection).
+   
     private static function intList(?string $ids): ?string
     {
         if ($ids === null || trim($ids) === '') {

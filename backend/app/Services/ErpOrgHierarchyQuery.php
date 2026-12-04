@@ -5,11 +5,7 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 use PDO;
 
-// Based on [reports].[OrganizationHierarchyDetail], made faster by filtering FIRST:
-//   1. #Scope : every office with its Region / Province / City (hierarchy table + inactive offices)
-//   2. remove the offices outside the filters (or outside the user's default office)
-//   3. final SELECT: details and lookup names, ONLY for the offices left, one page at a time
-// The original built all ~37,000 offices, 9 lookup tables and 11 UPDATE passes, then filtered at the end.
+
 class ErpOrgHierarchyQuery
 {
     private const TOTAL_COLUMN = '__total';
@@ -78,8 +74,7 @@ class ErpOrgHierarchyQuery
         int $page,
         int $perPage,
     ): string {
-        // The procedure's @ProvinceString / @DistrictString / @LLGString / @SDPString filters.
-        // (Region = ProvinceId, Province = DistrictId, City = LLGId, Office = OrgId, same as the original.)
+       
         $conditions = [];
         if ($provinces !== null) {
             $conditions[] = "ProvinceId IN ({$provinces})";
@@ -94,8 +89,7 @@ class ErpOrgHierarchyQuery
             $conditions[] = "OrgId IN ({$sdps})";
         }
 
-        // Default scope (no filter picked): the logged-in user's default office, at that office's own level.
-        // Read ONCE into variables first (speed rule 5).
+        
         $declare = '';
         if ($defaultForUserId !== null) {
             $declare = "
@@ -119,7 +113,7 @@ WHERE UO.TenantId = {$tenantId} AND UO.UserId = {$defaultForUserId} AND UO.IsDef
 
         $scopeDelete = $conditions === []
             ? ''
-            : "DELETE FROM #Scope WHERE NOT (\n    ".implode("\n    AND ", $conditions)."\n) OPTION (RECOMPILE);";
+            : "DELETE FROM #Scope WHERE NOT (\n ".implode("\n    AND ", $conditions)."\n) OPTION (RECOMPILE);";
 
         $totalColumn = $perPage > 0 ? "\n    ,COUNT(*) OVER () AS [".self::TOTAL_COLUMN.']' : '';
         $paging = '';
@@ -135,7 +129,7 @@ WHERE UO.TenantId = {$tenantId} AND UO.UserId = {$defaultForUserId} AND UO.IsDef
         );
     }
 
-    // Only digits are allowed into the SQL text (stops SQL injection).
+    
     private static function intList(?string $ids): ?string
     {
         if ($ids === null || trim($ids) === '') {

@@ -8,12 +8,12 @@ use Throwable;
 
 class ManufacturerReportController extends Controller
 {
-    // ERP form id of "Manufacturer Information" (from GetReportDetails in the procedure).
+    
     //private const FORM_ID = 9042;
 
     public function show(Request $request)
     {
-        // @TenantId and @OrgId come from config and the logged-in user. No filters: the list is the same for everyone.
+        
         $user = $request->user();
         $tenantId = (int) config('erp.tenant_id');
         $orgId = (int) $user->org_id;
@@ -35,7 +35,7 @@ class ManufacturerReportController extends Controller
         ]);
     }
 
-    // SQL column name (left) => JSON name (right).
+    
     private static function mapRow(array $row): array
     {
         $text = static function ($v) {

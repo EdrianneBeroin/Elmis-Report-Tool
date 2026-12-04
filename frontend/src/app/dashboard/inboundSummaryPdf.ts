@@ -1,9 +1,6 @@
 import type { InboundSummaryLine } from "@/lib/api";
 
-// PDF / Print for the Inbound Summary Report, laid out like the old ERP print (template 20119, landscape A4):
-// seal in the middle, the issuing office name, the bold title and the period, then one fully gridded table
-// per receiving office, with the "DIMENSION (in cm)" heading spanning Height x Width x Length.
-// Widths ("w" = share of the table width): numbers kept narrow so the text columns get the room.
+
 
 type Col = { label: string; w: number; align?: "right" | "center"; value: (r: InboundSummaryLine) => string };
 
@@ -27,20 +24,20 @@ const COLUMNS: Col[] = [
     { label: "Total No. of CTNS", w: 0.035, align: "right", value: (r) => money(r.cartons) },
     { label: "CBM (cm3)", w: 0.03, align: "right", value: (r) => money(r.cbm) },
 ];
-// Column indexes of Height, Width, Length (they sit under one "DIMENSION (in cm)" heading).
+
 const DIM_FIRST = 12;
 
-// 16499.781 -> "16,499.78", like the old print.
+
 export function money(v: number | null): string {
     return v === null ? "" : v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-// 29100 -> "29,100"; 1.5 -> "1.5".
+
 function qty(v: number | null): string {
     return v === null ? "" : v.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
 
-// "2026-03-23" -> "03/23/2026", like the old print.
+
 export function slashDate(iso: string | null): string {
     if (!iso) return "";
     const [y, m, d] = iso.split("-");
@@ -62,7 +59,7 @@ async function loadSeal(maxSize: number): Promise<string | null> {
     }
 }
 
-// Rows arrive sorted by issuing office, then posted date. One section per office.
+
 function sections(rows: InboundSummaryLine[]): Array<{ office: string; rows: InboundSummaryLine[] }> {
     const out: Array<{ office: string; rows: InboundSummaryLine[] }> = [];
     for (const r of rows) {
@@ -100,7 +97,7 @@ export async function downloadInboundSummaryPdf({
         columnStyles[i] = { cellWidth: c.w * tableWidth, halign: c.align ?? "left" };
     });
 
-    // Two heading rows: every column spans both, except DIMENSION over Height / Width / Length.
+   
     type HeadCell = { content: string; colSpan?: number; rowSpan?: number; styles: { halign: "right" | "center" | "left" } };
     const headTop: HeadCell[] = COLUMNS.flatMap((c, i): HeadCell[] => {
         if (i === DIM_FIRST) return [{ content: "DIMENSION (in cm)\nHeight x Width x Length", colSpan: 3, styles: { halign: "center" } }];
@@ -112,7 +109,7 @@ export async function downloadInboundSummaryPdf({
     sections(rows).forEach((section, index) => {
         if (index > 0) doc.addPage();
 
-        // 1. Header, like the old print.
+        
         if (seal) doc.addImage(seal, "PNG", pageWidth / 2 - 9, 6, 18, 18);
         doc.setTextColor(0);
         doc.setFont("helvetica", "bold");
@@ -124,7 +121,7 @@ export async function downloadInboundSummaryPdf({
         doc.setFontSize(6.5);
         doc.text(`From: ${slashDate(fromDate)} To: ${slashDate(toDate)}`, pageWidth / 2, 39.5, { align: "center" });
 
-        // 2. The table: fully gridded, like the old print.
+        
         autoTable(doc, {
             startY: 43,
             margin: { left: MARGIN, right: MARGIN, bottom: 12 },
@@ -139,14 +136,14 @@ export async function downloadInboundSummaryPdf({
                 textColor: 0,
                 lineColor: 0,
                 lineWidth: 0.2,
-                overflow: "linebreak", // show the full text; long names wrap
+                overflow: "linebreak", 
                 valign: "top",
             },
             headStyles: { fontStyle: "bold", fontSize: 5, fillColor: [255, 255, 255], textColor: 0, valign: "top", overflow: "linebreak" },
         });
     });
 
-    // 3. Page numbers.
+   
     const pageCount = doc.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);

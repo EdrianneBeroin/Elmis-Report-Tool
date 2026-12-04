@@ -1,10 +1,6 @@
 import type { CommodityReceiveSummaryLine } from "@/lib/api";
 
-// PDF / Print for Commodity Receive Summary, laid out like the old ERP print (landscape A4):
-// extracted date top left, seal in the middle, underlined bold title, the period,
-// then the location block (Region, Province, City/Municipality, Central Warehouse Name)
-// and one fully gridded table per office.
-// Widths ("w" = share of the table width) measured off the old print.
+
 
 const COLUMNS: Array<{ label: string; w: number; align?: "right" | "center"; value: (r: CommodityReceiveSummaryLine, sn: number) => string }> = [
     { label: "S.N", w: 0.04, align: "center", value: (_r, sn) => String(sn) },
@@ -17,13 +13,13 @@ const COLUMNS: Array<{ label: string; w: number; align?: "right" | "center"; val
     { label: "Created User", w: 0.15, value: (r) => r.createdUser ?? "" },
 ];
 
-// "[S00268] Bansan Pharma Distributor", like the old print.
+
 export function codeName(code: string | null, name: string | null): string {
     if (!code && !name) return "";
     return code ? `[${code}] ${name ?? ""}` : (name ?? "");
 }
 
-// "2026-03-23" -> "03/23/2026", like the old print.
+
 export function slashDate(iso: string | null): string {
     if (!iso) return "";
     const [y, m, d] = iso.split("-");
@@ -45,7 +41,7 @@ async function loadSeal(maxSize: number): Promise<string | null> {
     }
 }
 
-// Rows arrive sorted by office, then created date. One section per office.
+
 function sections(rows: CommodityReceiveSummaryLine[]): Array<{ first: CommodityReceiveSummaryLine; rows: CommodityReceiveSummaryLine[] }> {
     const out: Array<{ first: CommodityReceiveSummaryLine; rows: CommodityReceiveSummaryLine[] }> = [];
     for (const r of rows) {
@@ -90,7 +86,7 @@ export async function downloadCommodityReceivePdf({
         if (index > 0) doc.addPage();
         const f = section.first;
 
-        // 1. Header, like the old print.
+       
         doc.setTextColor(0);
         doc.setFontSize(7);
         doc.setFont("helvetica", "bold");
@@ -125,7 +121,7 @@ export async function downloadCommodityReceivePdf({
             y += 4.5;
         }
 
-        // 2. The table: fully gridded, like the old print.
+   
         autoTable(doc, {
             startY: y,
             margin: { left: MARGIN, right: MARGIN, bottom: 14 },
@@ -147,7 +143,7 @@ export async function downloadCommodityReceivePdf({
         });
     });
 
-    // 3. Page numbers.
+  
     const pageCount = doc.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);

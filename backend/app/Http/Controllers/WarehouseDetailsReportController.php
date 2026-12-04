@@ -11,7 +11,7 @@ use Throwable;
 
 class WarehouseDetailsReportController extends Controller
 {
-    // ERP form id of "Warehouse Detail" (FormId in the ERP payload).
+    
     private const FORM_ID = 6071;
 
     private const DEFAULT_PER_PAGE = 500;
@@ -20,7 +20,7 @@ class WarehouseDetailsReportController extends Controller
 
     public function show(Request $request)
     {
-        // 1. Check what the front end sent. Anything not listed here is ignored.
+        
         $validated = $request->validate([
             'template_id' => ['nullable', 'integer'],
             'warehouse_ids' => ['nullable', 'array'],
@@ -37,7 +37,7 @@ class WarehouseDetailsReportController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
         ]);
 
-        // 2. Values the stored procedure got as @TenantId, @OrgId, @UserId come from the logged-in user.
+        
         $user = $request->user();
         $tenantId = (int) config('erp.tenant_id');
         $orgId = (int) $user->org_id;
@@ -50,7 +50,7 @@ class WarehouseDetailsReportController extends Controller
         $llgIds = self::idList($validated['llg_ids'] ?? null);
         $sdpIds = self::idList($validated['sdp_ids'] ?? null);
 
-        // 3. A saved ERP template replaces the filters above.
+        
         if (! empty($validated['template_id'])) {
             $erpTemplateId = (int) $validated['template_id'];
 
@@ -81,7 +81,7 @@ class WarehouseDetailsReportController extends Controller
             $provinceIds = $scope['provinceIds'];
         }
 
-        // 3b. No filter picked: default to the user's default office, like the old system.
+       
         $defaultForUserId = null;
         if ($warehouseIds === null && $provinceIds === null && $districtIds === null
             && $llgIds === null && $sdpIds === null && $sqlWhere === null) {
@@ -91,7 +91,7 @@ class WarehouseDetailsReportController extends Controller
         $page = (int) ($validated['page'] ?? 1);
         $perPage = (int) ($validated['per_page'] ?? self::DEFAULT_PER_PAGE);
 
-        // 4. Run the query. Any database error becomes a friendly 502 message.
+        
         try {
             $items = ErpWarehouseDetailsQuery::run(
                 tenantId: $tenantId,
@@ -115,7 +115,7 @@ class WarehouseDetailsReportController extends Controller
             ], 502);
         }
 
-        // 5. Send JSON back to the front end.
+       
         return response()->json([
             'items' => array_map([self::class, 'mapRow'], $items),
             'extracted_on' => date('Y-m-d'),
@@ -128,7 +128,7 @@ class WarehouseDetailsReportController extends Controller
         ]);
     }
 
-    // SQL column name (left) => JSON name the front end will use (right).
+   
     private static function mapRow(array $row): array
     {
         $text = static function ($v) {

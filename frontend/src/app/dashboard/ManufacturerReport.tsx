@@ -1,13 +1,10 @@
-﻿//"use client";
-
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { NoRecordsDialog } from "./NoRecordsDialog";
 import { describeApiError, fetchManufacturerReportData, type ManufacturerData, type ManufacturerLine } from "@/lib/api";
 import { downloadManufacturerPdf } from "./manufacturerPdf";
 import { downloadReportCsv } from "./reportCsv";
 
-// The table's columns on screen. To add/remove/reorder a column on screen, change only this list.
-// (The PDF has its own list in manufacturerPdf.ts, matching the old print.)
+
 const COLUMNS: Array<{ key: keyof ManufacturerLine; label: string }> = [
     { key: "code", label: "Manufacturer Code" },
     { key: "name", label: "Manufacturer Name" },
@@ -29,8 +26,7 @@ function shortDate(iso: string | null): string {
     return `${m}/${d}/${y}`;
 }
 
-// No filters and no paging: the list is small and the same for everyone.
-// "run" is just a counter that changes each time Generate is pressed.
+
 export function ManufacturerReport({ run }: { run: number | null }) {
     const [loaded, setLoaded] = useState<{ run: number; data: ManufacturerData | null; error: string | null } | null>(
         null
@@ -66,7 +62,7 @@ export function ManufacturerReport({ run }: { run: number | null }) {
         }
     }
 
-    // CSV carries the full manufacturer list shown on screen.
+   
     function exportCsv() {
         downloadReportCsv<ManufacturerLine>({
             fileName: "manufacturer",

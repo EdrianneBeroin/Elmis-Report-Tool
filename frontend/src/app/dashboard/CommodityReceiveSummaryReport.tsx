@@ -10,10 +10,10 @@ import {
 import { ReportPager } from "./ReportPager";
 import { codeName, downloadCommodityReceivePdf, slashDate } from "./commodityReceiveSummaryPdf";
 
-// The PDF loads every row in scope at once, up to this many (the same cap as the API).
+
 const PDF_MAX_ROWS = 5000;
 
-// The table's columns on screen, in the order of the old print. To add/remove/reorder, change only this list.
+
 const COLUMNS: Array<{ key: keyof CommodityReceiveSummaryLine; label: string; kind?: "date" | "from" | "to" }> = [
     { key: "receiveNo", label: "Commodity Received No" },
     { key: "receiveDate", label: "Commodity Received Date", kind: "date" },
@@ -42,7 +42,7 @@ export function CommodityReceiveSummaryReport({
     page: number;
     onPageChange: (page: number) => void;
 }) {
-    // Load data whenever "Generate" sets a new run, or the page number changes. One page at a time.
+    
     const requestKey = JSON.stringify({ run, page });
     const [loaded, setLoaded] = useState<
         { key: string; data: CommodityReceiveSummaryData | null; error: string | null } | null
@@ -73,7 +73,7 @@ export function CommodityReceiveSummaryReport({
     const firstRowNumber = pagination ? (pagination.page - 1) * pagination.perPage + 1 : 1;
     const error = settled ? (loaded?.error ?? null) : null;
 
-    // PDF / Print uses ALL rows in scope (up to PDF_MAX_ROWS), not just the page on screen.
+   
     const [printing, setPrinting] = useState(false);
     const [pdfMessage, setPdfMessage] = useState<string | null>(null);
     async function exportPdf(mode: "save" | "print" = "save") {

@@ -4,11 +4,7 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
 
-// Based on [reports].[VendorDetail] (old eLMIS form 6066, "Supplier Information").
-// A plain list from purchase.Vendor. The procedure ignores dates and locations; its only filter is a supplier list.
-// LEFT JOINs instead of the original INNER JOINs, so a supplier with a missing lookup is never dropped.
-// One address per supplier (OUTER APPLY TOP 1), so a second address can never duplicate a row.
-// Missing dates stay NULL instead of the original's fake 1753-01-01. Sorted by supplier name.
+
 class ErpVendorQuery
 {
     public static function run(int $tenantId, int $orgId): array
@@ -46,7 +42,7 @@ WHERE A.TenantId = ?
 ORDER BY A.[VendorName]
 VENDOR;
 
-        // Bound parameters (?), so nothing is pasted into the SQL text.
+        
         return array_map(
             static fn ($row) => (array) $row,
             DB::connection('sqlsrv_report')->select($sql, [$tenantId, $orgId]),

@@ -1,10 +1,6 @@
 import type { CommodityIssueLine } from "@/lib/api";
 
-// PDF / Print for Commodity Issued Detail, laid out like the old ERP print (portrait A4):
-// extracted date top left, seal in the middle, underlined bold title, the central warehouse, the period,
-// then the location block and one boxed table per issuing warehouse.
-// Inside the table: a bold product-group row, a product row "[code] description", then its issues.
-// Widths ("w" = share of the table width) measured off the old print.
+
 
 const COLUMNS: Array<{ label: string; w: number; align?: "right" | "center"; value: (r: CommodityIssueLine, sn: number) => string }> = [
     { label: "S.N.", w: 0.03, align: "right", value: (_r, sn) => String(sn) },
@@ -21,7 +17,7 @@ const COLUMNS: Array<{ label: string; w: number; align?: "right" | "center"; val
     { label: "HF Name", w: 0.118, value: (r) => r.hfName ?? "" },
 ];
 
-// "2026-03-23" -> "03/23/2026", like the old print.
+
 export function slashDate(iso: string | null): string {
     if (!iso) return "";
     const [y, m, d] = iso.split("-");
@@ -54,7 +50,7 @@ async function loadSeal(maxSize: number): Promise<string | null> {
 type GroupRow = { kind: "group"; text: string; bold: boolean; center?: boolean };
 type LineRow = { kind: "line"; line: CommodityIssueLine; sn: number };
 
-// Rows arrive sorted by warehouse, product group, product. Split into one section per issuing warehouse.
+
 function sections(rows: CommodityIssueLine[]): Array<{ first: CommodityIssueLine; body: Array<GroupRow | LineRow> }> {
     const out: Array<{ first: CommodityIssueLine; body: Array<GroupRow | LineRow> }> = [];
     let current: (typeof out)[number] | null = null;
@@ -62,7 +58,7 @@ function sections(rows: CommodityIssueLine[]): Array<{ first: CommodityIssueLine
     let product: string | null = null;
     let sn = 0;
     let productQty = 0;
-    // Like the old print: "Total Quantity : N" under the last issue of each product.
+   
     const closeProduct = () => {
         if (current && product !== null) {
             current.body.push({ kind: "group", text: `Total Quantity :   ${qty(productQty)}`, bold: true, center: true });
@@ -131,7 +127,7 @@ export async function downloadCommodityIssuePdf({
         if (index > 0) doc.addPage();
         const f = section.first;
 
-        // 1. Header, like the old print.
+       
         doc.setTextColor(0);
         doc.setFontSize(6.5);
         doc.setFont("helvetica", "bold");
@@ -169,7 +165,7 @@ export async function downloadCommodityIssuePdf({
             y += 4.3;
         }
 
-        // 2. The table: boxed, column lines, group rows boxed, no lines between issue rows.
+        
         autoTable(doc, {
             startY: y,
             margin: { left: MARGIN, right: MARGIN, bottom: 14 },
@@ -196,7 +192,7 @@ export async function downloadCommodityIssuePdf({
                     doc.line(x, cy + height, x + width, cy + height);
                 }
             },
-            // Box bottom at the end of the table on every page.
+            
             didDrawPage: (data) => {
                 doc.setDrawColor(0);
                 doc.setLineWidth(0.25);
@@ -205,7 +201,7 @@ export async function downloadCommodityIssuePdf({
         });
     });
 
-    // 3. Page numbers.
+   
     const pageCount = doc.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);

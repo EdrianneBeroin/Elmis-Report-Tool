@@ -4,10 +4,7 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
 
-// Based on [reports].[FundingSourceDetail] (ERP form 9043).
-// A plain list from purchase.Donor. The procedure's location filters were never used, so there are none here.
-// LEFT JOINs instead of the original INNER JOINs, so a funding source with a missing lookup is never dropped
-// (checked on 2026-11-18: 15 funding sources, 0 missing matches, so the rows are the same today).
+
 class ErpFundingSourceQuery
 {
     public static function run(int $tenantId, int $orgId): array
@@ -39,7 +36,7 @@ WHERE A.TenantId = ?
 ORDER BY CASE WHEN C.ListValue = 'Active' THEN 0 ELSE 1 END, A.[DonorCode]
 FUNDINGSOURCE;
 
-        // Bound parameters (?), so nothing is pasted into the SQL text.
+        
         return array_map(
             static fn ($row) => (array) $row,
             DB::connection('sqlsrv_report')->select($sql, [$tenantId, $orgId]),

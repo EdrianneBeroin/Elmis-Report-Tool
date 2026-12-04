@@ -5,13 +5,7 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 use PDO;
 
-// Based on [reports].[PurchaseReturnOrderDetails] (ERP form 6372), rewritten filter-first:
-//   1. #Docs : only the purchase returns in scope (date range + office / warehouse / product filters)
-//   2. lines, batches and lookups ONLY for those documents, one page at a time
-// Fixes vs the original (checked 2026-11-19):
-//   - the original crashed with "Incorrect syntax near FROM" because template 20075 gave an empty column list;
-//   - ProductPackingDetails was joined on product only (up to 7 rows per product), repeating lines;
-//   - an unused AuthorizationDetails join, missing NOLOCKs, and INNER JOINs that could drop lines.
+
 class ErpPurchaseReturnQuery
 {
     private const TOTAL_COLUMN = '__total';
@@ -46,7 +40,7 @@ class ErpPurchaseReturnQuery
 
         $pdo = DB::connection('sqlsrv_report')->getPdo();
         $stmt = $pdo->prepare($sql);
-        // Dates are bound parameters, never pasted into the SQL text.
+        
         $stmt->bindValue(':from_date', $fromDate);
         $stmt->bindValue(':to_date', $toDate);
         $stmt->execute();
@@ -86,7 +80,7 @@ class ErpPurchaseReturnQuery
         int $page,
         int $perPage,
     ): string {
-        // Header-level filters, applied while picking #Docs.
+        
         $docConditions = [];
         if ($provinces !== null) {
             $docConditions[] = "K.ProvinceId IN ({$provinces})";
@@ -101,7 +95,7 @@ class ErpPurchaseReturnQuery
             $docConditions[] = "K.SDPId IN ({$sdps})";
         }
 
-        // Default scope: the user's default office, at that office's own level, read ONCE into variables.
+        
         $declare = '';
         if ($useDefaultOffice) {
             $declare = "
@@ -123,7 +117,7 @@ WHERE UO.TenantId = {$tenantId} AND UO.UserId = {$userId} AND UO.IsDefault = 1;
 )';
         }
 
-        // Line-level filters.
+       
         $lineConditions = [];
         if ($warehouses !== null) {
             $lineConditions[] = "C.WarehouseId IN ({$warehouses})";
@@ -149,7 +143,7 @@ WHERE UO.TenantId = {$tenantId} AND UO.UserId = {$userId} AND UO.IsDefault = 1;
         );
     }
 
-    // Only digits are allowed into the SQL text (stops SQL injection).
+    
     private static function intList(?string $ids): ?string
     {
         if ($ids === null || trim($ids) === '') {

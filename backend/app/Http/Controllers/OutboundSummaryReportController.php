@@ -10,17 +10,17 @@ use Throwable;
 
 class OutboundSummaryReportController extends Controller
 {
-    // ERP form id of "Outbound Summary Report" (old form 6279, print layout 20060; shared with Commodity Issue Detail).
+    
     private const FORM_ID = 6279;
 
     private const DEFAULT_PER_PAGE = 500;
 
-    // The PDF asks for everything in one go, up to this many rows.
+   
     private const MAX_PER_PAGE = 5000;
 
     public function show(Request $request)
     {
-        // 1. Check what the front end sent.
+        
         $validated = $request->validate([
             'template_id' => ['nullable', 'integer'],
             'from_date' => ['nullable', 'date_format:Y-m-d'],
@@ -41,14 +41,13 @@ class OutboundSummaryReportController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
         ]);
 
-        // 2. @TenantId, @OrgId, @UserId come from config and the logged-in user.
+        
         $user = $request->user();
         $tenantId = (int) config('erp.tenant_id');
         $orgId = (int) $user->org_id;
         $userId = (int) $user->erp_user_id;
 
-        // A saved template: the screen has already loaded its filters into the request.
-        // Here we only check that the template belongs to this user, like Warehouse Details does.
+        
         if (! empty($validated['template_id'])
             && ! ErpReportTemplateDirectory::isGrantedTo($tenantId, self::FORM_ID, $userId, $orgId, (int) $validated['template_id'])) {
             throw ValidationException::withMessages([
@@ -56,7 +55,7 @@ class OutboundSummaryReportController extends Controller
             ]);
         }
 
-        // No dates picked: January 1st of this year to today, like the old system.
+        
         $fromDate = $validated['from_date'] ?? date('Y').'-01-01';
         $toDate = $validated['to_date'] ?? date('Y-m-d');
 
@@ -67,14 +66,14 @@ class OutboundSummaryReportController extends Controller
         $llgIds = self::idList($validated['llg_ids'] ?? null);
         $sdpIds = self::idList($validated['sdp_ids'] ?? null);
 
-        // 3. No office or warehouse picked: default to the user's default office.
+        
         $useDefaultOffice = $warehouseIds === null && $provinceIds === null && $districtIds === null
             && $llgIds === null && $sdpIds === null;
 
         $page = (int) ($validated['page'] ?? 1);
         $perPage = (int) ($validated['per_page'] ?? self::DEFAULT_PER_PAGE);
 
-        // 4. Run the query.
+        
         try {
             $items = ErpOutboundSummaryQuery::run(
                 tenantId: $tenantId,
@@ -101,7 +100,7 @@ class OutboundSummaryReportController extends Controller
             ], 502);
         }
 
-        // 5. Send JSON back.
+        
         return response()->json([
             'items' => array_map([self::class, 'mapRow'], $items),
             'extracted_on' => date('Y-m-d'),
@@ -115,7 +114,7 @@ class OutboundSummaryReportController extends Controller
         ]);
     }
 
-    // SQL column name (left) => JSON name (right).
+    
     private static function mapRow(array $row): array
     {
         $text = static function ($v) {
@@ -127,7 +126,7 @@ class OutboundSummaryReportController extends Controller
             return $t === '' ? null : $t;
         };
         $num = static fn ($v) => $v === null || $v === '' ? 0.0 : (float) $v;
-        // The ERP uses 1753 / 1773 dates to mean "no date".
+       
         $date = static fn ($v) => is_string($v) && (int) substr($v, 0, 4) >= 1900 ? substr($v, 0, 10) : null;
 
         $qty = $num($row['Quantity'] ?? null);
@@ -135,7 +134,7 @@ class OutboundSummaryReportController extends Controller
         $height = $num($row['Height'] ?? null);
         $width = $num($row['Width'] ?? null);
         $length = $num($row['Length'] ?? null);
-        // Cartons = quantity / quantity per carton (150 / 1 = 150 on the old print); 0 when no packing is set.
+        
         $cartons = $perCarton > 0 ? $qty / $perCarton : 0.0;
 
         return [
@@ -156,7 +155,7 @@ class OutboundSummaryReportController extends Controller
             'length' => $length,
             'weightKg' => $num($row['Weight Kg'] ?? null),
             'cartons' => $cartons,
-            // Cubic metres: one carton (cm x cm x cm / 1,000,000) times the cartons.
+            
             'cbm' => $height * $width * $length / 1000000 * $cartons,
             'recipient' => $text($row['Recipient'] ?? null),
             'shipmentNo' => $text($row['Shipment No'] ?? null),

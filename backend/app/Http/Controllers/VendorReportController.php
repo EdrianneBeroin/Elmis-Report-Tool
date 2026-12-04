@@ -8,11 +8,12 @@ use Throwable;
 
 class VendorReportController extends Controller
 {
-    // Old eLMIS form id: 6066 "Supplier Information" (reference only; no template or permission check uses it).
+    
+    //form id : 6066
 
     public function show(Request $request)
     {
-        // @TenantId and @OrgId come from config and the logged-in user. No filters: the list is the same for everyone.
+        
         $user = $request->user();
         $tenantId = (int) config('erp.tenant_id');
         $orgId = (int) $user->org_id;
@@ -34,7 +35,7 @@ class VendorReportController extends Controller
         ]);
     }
 
-    // SQL column name (left) => JSON name (right).
+    
     private static function mapRow(array $row): array
     {
         $text = static function ($v) {

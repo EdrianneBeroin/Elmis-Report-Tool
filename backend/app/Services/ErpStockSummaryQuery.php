@@ -5,27 +5,12 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 use PDO;
 
-// Stock Summary Report (old eLMIS form 6369, template 20056 over [reports].[BinCardDetailWithRefDocNo]),
-// rewritten as one pass over StockTransaction, one row per product per warehouse.
-// Checked against the old print on 2026-11-30 (RITM, 01/01/2026 - 11/30/2026): 33 = 33 products, 0 differences, 96 ms.
-//
-// Column rules (the old print's layout):
-//   Opening Balance     = everything posted before From
-//   Received / Issued   = + / - movements in the period, INCLUDING bin transfers,
-//                         EXCLUDING Stock Adjustment (1042) and Commodity Dispose (1265)
-//   Losses/Adjustments  = net of Stock Adjustment (1042) in the period (negative = loss)
-//   Disposed Qty        = Commodity Dispose (1265) in the period
-//   Balance Qty         = everything posted up to To, with the SAME rule as Opening Balance,
-//                         so this period's Balance is always next period's Opening (carry-over).
-//                         Usually equal to Opening + Received - Issued + Losses/Adjustments - Disposed;
-//                         run review-fixes/check-in-ssms.sql PART 2 to list any product where it is not.
-// Products are read for the signed-in organization only (a product in 2 orgs would otherwise show twice).
+
 class ErpStockSummaryQuery
 {
     private const TOTAL_COLUMN = '__total';
 
-    // One PDF section per warehouse, products by code inside it.
-    // S.ProductId at the end keeps the order fixed, so paging never repeats or skips a row between pages.
+   
     private const ORDER_BY = 'ORDER BY W.WarehouseName, W.WarehouseId, P.ProductCode, S.ProductId';
 
     public static function run(
@@ -56,7 +41,7 @@ class ErpStockSummaryQuery
 
         $pdo = DB::connection('sqlsrv_report')->getPdo();
         $stmt = $pdo->prepare($sql);
-        // Dates are bound parameters, never pasted into the SQL text.
+        
         $stmt->bindValue(':from_date', $fromDate);
         $stmt->bindValue(':to_date', $toDate);
         $stmt->execute();
@@ -111,7 +96,7 @@ class ErpStockSummaryQuery
             $lines[] = "A.ProductId IN ({$products})";
         }
 
-        // Default scope: the user's default office, at that office's own level, read ONCE into variables.
+       
         $declare = '';
         if ($useDefaultOffice) {
             $declare = "
@@ -149,7 +134,7 @@ WHERE UO.TenantId = {$tenantId} AND UO.UserId = {$userId} AND UO.IsDefault = 1;
         );
     }
 
-    // Only digits are allowed into the SQL text (stops SQL injection).
+    
     private static function intList(?string $ids): ?string
     {
         if ($ids === null || trim($ids) === '') {

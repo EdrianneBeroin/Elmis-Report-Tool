@@ -1,11 +1,6 @@
 import type { OrgHierarchyLine } from "@/lib/api";
 
-// PDF / Print for Organization Hierarchy Detail, laid out like the old ERP "Organizational Hierarchy" print:
-// big seal, underlined title, one full-width table with lines above and below the header and at the end.
 
-// Same columns, labels, order and widths as the old print. "w" = share of the table width, measured off the old print.
-// "Province Code" / "District Code" show the id, exactly like the old print did.
-// "Region" / "Region Id" are legacy columns the old print still had.
 export const ORG_HIERARCHY_PDF_COLUMNS: Array<{ label: string; w: number; center?: boolean; value: (r: OrgHierarchyLine) => string }> = [
     { label: "Province Code", w: 0.03, center: true, value: (r) => r.regionId ?? "" },
     { label: "Province Name", w: 0.055, value: (r) => r.regionName ?? "" },
@@ -49,7 +44,7 @@ export async function downloadOrgHierarchyPdf({
     mode = "save",
 }: {
     rows: OrgHierarchyLine[];
-    // Kept so the screen can pass them; the old print shows no extraction date, so neither does this one.
+
     extractedOn?: string | null;
     extractedOnBs?: string | null;
     mode?: "save" | "print";
@@ -62,7 +57,7 @@ export async function downloadOrgHierarchyPdf({
     const pageHeight = doc.internal.pageSize.getHeight();
     const seal = await loadSeal(200);
 
-    // 1. Header like the old print: big seal at the top, underlined title well below it (no extraction date line).
+   
     if (seal) doc.addImage(seal, "PNG", pageWidth / 2 - 13, 6, 26, 26);
     const title = "Organizational Hierarchy";
     doc.setFontSize(9);
@@ -72,7 +67,7 @@ export async function downloadOrgHierarchyPdf({
     doc.setLineWidth(0.3);
     doc.line(pageWidth / 2 - titleWidth / 2, 49.8, pageWidth / 2 + titleWidth / 2, 49.8);
 
-    // 2. The table: no grid, just lines above and below the header row, like the old print.
+    
     const MARGIN = 4;
     const tableWidth = pageWidth - MARGIN * 2;
     const columnStyles: Record<number, { cellWidth: number; halign?: "center" }> = {};
@@ -103,12 +98,7 @@ export async function downloadOrgHierarchyPdf({
         },
     });
 
-    // Closing line under the last row.
-    //const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
-    //doc.setLineWidth(0.3);
-    //doc.line(MARGIN, finalY + 1, pageWidth - MARGIN, finalY + 1);
-
-    // 3. Page numbers.
+    
     const pageCount = doc.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);

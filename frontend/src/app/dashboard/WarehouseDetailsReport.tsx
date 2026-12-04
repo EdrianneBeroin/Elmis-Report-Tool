@@ -1,5 +1,4 @@
-﻿//"use client";
-
+﻿
 import { useEffect, useState } from "react";
 import { NoRecordsDialog } from "./NoRecordsDialog";
 import {
@@ -13,7 +12,7 @@ import { ReportPager } from "./ReportPager";
 import { downloadReportPdf } from "./reportPdf";
 import { downloadReportCsv } from "./reportCsv";
 
-// The table's columns. To add/remove/reorder a column on screen AND in the PDF, change only this list.
+
 const COLUMNS: Array<{ key: keyof WarehouseDetailsLine; label: string }> = [
     { key: "warehouseCode", label: "Warehouse Code" },
     { key: "warehouseName", label: "Warehouse Name" },
@@ -45,7 +44,7 @@ export function WarehouseDetailsReport({
     page: number;
     onPageChange: (page: number) => void;
 }) {
-    // Load data whenever "Generate" sets a new run, or the page number changes.
+   
     const requestKey = JSON.stringify({ run, page });
     const [loaded, setLoaded] = useState<
         { key: string; data: WarehouseDetailsData | null; error: string | null } | null
@@ -89,7 +88,7 @@ export function WarehouseDetailsReport({
         });
     }
 
-    // CSV mirrors the Download PDF for this report: the rows currently on screen.
+   
     function exportCsv() {
         downloadReportCsv<WarehouseDetailsLine>({
             fileName: "warehouse-details",

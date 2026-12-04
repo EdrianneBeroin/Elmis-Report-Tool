@@ -76,7 +76,7 @@ class ErpUserStatusQuery
         int $page,
         int $perPage,
     ): string {
-        // The procedure's @WarehouseString / @ProvinceString ... filters, one AND line each.
+        
         $conditions = [];
         if ($warehouses !== null) {
             $conditions[] = "F.WarehouseId IN ({$warehouses})";
@@ -94,8 +94,7 @@ class ErpUserStatusQuery
             $conditions[] = "D.SDPId IN ({$sdps})";
         }
 
-        // Default scope (no filter picked): the logged-in user's default office, at that office's own level.
-        // Looked up ONCE into variables first; a per-row lookup here made SQL Server take over a minute.
+        
         $declare = '';
         if ($defaultForUserId !== null) {
             $declare = "
@@ -149,13 +148,7 @@ WHERE UO.TenantId = {$tenantId} AND UO.UserId = {$defaultForUserId} AND UO.IsDef
         return $parts === [] ? null : implode(',', $parts);
     }
 
-    // Based on [reports].[UserStatusReport], made faster by filtering FIRST:
-    //   1. #Users      : only the users in scope (filters applied here, not at the end)
-    //   2. #LastActive : last login / audit / unlock date, ONLY for those users
-    //   3. #Roles      : roles, ONLY for those users
-    //   4. final SELECT: one page of rows, roles joined into one text per user
-    // The original computed steps 2 and 3 for every user in the system, then filtered.
-    // Left out on purpose (personal data, not on the old printout): DOB, citizenship no., personal address.
+    
     private static function sql(): string
     {
         return <<<'USERSTATUS'

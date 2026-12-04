@@ -4,10 +4,7 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
 
-// Based on [reports].[ManufacturerDetail] (ERP form 9042).
-// A plain list from inventory.ProductManufacturer. The procedure's location filters were never used, so there are none here.
-// LEFT JOINs instead of the original INNER JOINs, so a manufacturer with a missing lookup is never dropped.
-// The original has no sort; this one sorts by manufacturer name.
+
 class ErpManufacturerQuery
 {
     public static function run(int $tenantId, int $orgId): array
@@ -38,7 +35,7 @@ WHERE A.TenantId = ?
 ORDER BY A.[ManufacturerName]
 MANUFACTURER;
 
-        // Bound parameters (?), so nothing is pasted into the SQL text.
+        
         return array_map(
             static fn ($row) => (array) $row,
             DB::connection('sqlsrv_report')->select($sql, [$tenantId, $orgId]),

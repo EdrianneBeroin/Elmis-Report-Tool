@@ -1,10 +1,5 @@
 import type { StockSummaryLine } from "@/lib/api";
 
-// PDF / Print for Stock Summary Report, laid out like the old ERP print (portrait A4):
-// seal in the middle, bold title, the period, then the location block
-// (Region, Province, City/Municipality, Health Facility, Warehouse)
-// and one table per warehouse: outer border, column lines, a line under the header.
-// Widths ("w" = share of the table width) measured off the old print.
 
 const COLUMNS: Array<{ label: string; w: number; align?: "right" | "center"; value: (r: StockSummaryLine) => string }> = [
     { label: "Product Code", w: 0.066, value: (r) => r.productCode ?? "" },
@@ -18,14 +13,14 @@ const COLUMNS: Array<{ label: string; w: number; align?: "right" | "center"; val
     { label: "Balance Qty", w: 0.083, align: "right", value: (r) => qty(r.balanceQty) },
 ];
 
-// 1234.5 -> "1,234.5"; negative -> "(10,528)", like the old print.
+
 export function qty(v: number | null): string {
     if (v === null || v === undefined) return "";
     const s = Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 2 });
     return v < 0 ? `(${s})` : s;
 }
 
-// "2026-03-23" -> "03/23/2026", like the old print.
+
 export function slashDate(iso: string | null): string {
     if (!iso) return "";
     const [y, m, d] = iso.split("-");
@@ -47,7 +42,7 @@ async function loadSeal(maxSize: number): Promise<string | null> {
     }
 }
 
-// Rows arrive sorted by warehouse, then product code. One section per warehouse.
+
 function sections(rows: StockSummaryLine[]): Array<{ first: StockSummaryLine; rows: StockSummaryLine[] }> {
     const out: Array<{ first: StockSummaryLine; rows: StockSummaryLine[] }> = [];
     for (const r of rows) {
@@ -88,7 +83,7 @@ export async function downloadStockSummaryPdf({
         if (index > 0) doc.addPage();
         const f = section.first;
 
-        // 1. Header, like the old print.
+   
         doc.setTextColor(0);
         if (seal) doc.addImage(seal, "PNG", pageWidth / 2 - 10, 10, 20, 20);
         doc.setFontSize(10);
@@ -110,13 +105,13 @@ export async function downloadStockSummaryPdf({
         for (const [label, value] of labels) {
             doc.setFont("helvetica", "bold");
             doc.text(label, MARGIN, y);
-            const labelWidth = doc.getTextWidth(label); // measured in bold, so the value never overlaps
+            const labelWidth = doc.getTextWidth(label); 
             doc.setFont("helvetica", "normal");
             doc.text(value, MARGIN + labelWidth + 1, y);
             y += 4;
         }
 
-        // 2. The table: outer border, column lines, a line under the header (no lines between rows).
+     
         autoTable(doc, {
             startY: y + 4,
             margin: { left: MARGIN, right: MARGIN, bottom: 16 },
@@ -146,7 +141,7 @@ export async function downloadStockSummaryPdf({
         });
     });
 
-    // 3. Page numbers.
+
     const pageCount = doc.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);

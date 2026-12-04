@@ -79,7 +79,7 @@ class ErpWarehouseDetailsQuery
         int $page,
         int $perPage,
     ): string {
-        // Same idea as @Exsits in the stored procedure: one AND line per filter that was given.
+        
         $conditions = [];
         if ($warehouses !== null) {
             $conditions[] = "X.WarehouseId IN ({$warehouses})";
@@ -96,8 +96,7 @@ class ErpWarehouseDetailsQuery
         if ($sdps !== null) {
             $conditions[] = "X.SDPId IN ({$sdps})";
         }
-        // Default scope: the user's default office (admin.UserOrganization, IsDefault = 1), matched at
-        // that office's own level. Looked up ONCE into variables (see $declare), not per row.
+        
         $declare = '';
         if ($defaultForUserId !== null) {
             $declare = "SET NOCOUNT ON;
@@ -150,8 +149,7 @@ WHERE UO.TenantId = {$tenantId} AND UO.UserId = {$defaultForUserId} AND UO.IsDef
         return $parts === [] ? null : implode(',', $parts);
     }
 
-    // The @Sql block from [reports].[WarehouseDetail], with '' turned back into '
-    // and @TenantId_ / @OrgId_ replaced by the real numbers.
+    
     private static function innerSql(int $tenantId, int $orgId): string
     {
         $sql = <<<'WAREHOUSEDETAIL'

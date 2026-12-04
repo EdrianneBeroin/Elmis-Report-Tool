@@ -1,5 +1,4 @@
-﻿//"use client";
-
+﻿
 import { useEffect, useState } from "react";
 import { NoRecordsDialog } from "./NoRecordsDialog";
 import {
@@ -13,7 +12,7 @@ import { ReportPager } from "./ReportPager";
 import { downloadReportPdf } from "./reportPdf";
 import { downloadReportCsv } from "./reportCsv";
 
-// The table's columns, used on screen AND in the PDF. To add/remove/reorder a column, change only this list.
+
 const COLUMNS: Array<{ key: keyof PurchaseReturnLine; label: string; numeric?: boolean; date?: boolean }> = [
     { key: "returnNo", label: "Return No" },
     { key: "returnDate", label: "Return Date", date: true },
@@ -58,7 +57,7 @@ export function PurchaseReturnReport({
     page: number;
     onPageChange: (page: number) => void;
 }) {
-    // Load data whenever "Generate" sets a new run, or the page number changes.
+
     const requestKey = JSON.stringify({ run, page });
     const [loaded, setLoaded] = useState<
         { key: string; data: PurchaseReturnData | null; error: string | null } | null
@@ -89,7 +88,7 @@ export function PurchaseReturnReport({
     const firstRowNumber = pagination ? (pagination.page - 1) * pagination.perPage + 1 : 1;
     const error = settled ? (loaded?.error ?? null) : null;
 
-    // PDF / Print uses ALL rows in scope, not just the page on screen.
+  
     const [printing, setPrinting] = useState(false);
     async function exportPdf(mode: "save" | "print" = "save") {
         if (!run) return;
@@ -112,7 +111,7 @@ export function PurchaseReturnReport({
         }
     }
 
-    // CSV carries the same rows as the PDF: every row in scope, not just the page on screen.
+
     async function exportCsv() {
         if (!run) return;
         setPrinting(true);

@@ -5,16 +5,12 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 use PDO;
 
-// Commodity Issued Detail (old eLMIS form 6279, [reports].[CommodityIssueDetail]), rewritten filter-first.
-// Only the columns of the old print are read. Checked against CommodityIssueDetail_v3 on 2026-11-20.
-//   1. #Lines: issue lines in scope (date, warehouse, product, product group, office), quantities added up per line.
-//   2. Names and lookups are attached only to those lines; offline (mobile) issues are added; one page is returned.
+
 class ErpCommodityIssueQuery
 {
     private const TOTAL_COLUMN = '__total';
 
-    // Same order as the print: issuing warehouse, product group, product, then date and issue no.
-    // Extra columns at the end keep the order fixed, so paging never repeats or skips a row between pages.
+
     private const ORDER_BY = 'ORDER BY X.[Warehouse Name], X.[Product Group], X.[Product Code], X.[Issued Date], X.[Issue No], X.[Batch Number], X.[Expiry Date], X.[Unit Cost], X.[Issued Quantity], X.[VVM Stage]';
 
     public static function run(
@@ -46,7 +42,7 @@ class ErpCommodityIssueQuery
 
         $pdo = DB::connection('sqlsrv_report')->getPdo();
         $stmt = $pdo->prepare($sql);
-        // Dates are bound parameters, never pasted into the SQL text.
+        
         $stmt->bindValue(':from_date', $fromDate);
         $stmt->bindValue(':to_date', $toDate);
         $stmt->execute();
@@ -87,8 +83,7 @@ class ErpCommodityIssueQuery
         int $page,
         int $perPage,
     ): string {
-        // The same filters for online lines (A = line, S = product, K = issuing office)
-        // and for offline lines (SH has its own columns).
+        
         $line = [];
         $off = [];
         $add = static function (?string $ids, string $onlineCol, string $offlineCol) use (&$line, &$off): void {
@@ -105,7 +100,7 @@ class ErpCommodityIssueQuery
         $add($llgs, 'K.LLGId', 'SH.LLGId');
         $add($sdps, 'K.SDPId', 'SH.SDPId');
 
-        // Default scope: the user's default office, at that office's own level, read ONCE into variables.
+        
         $declare = '';
         if ($useDefaultOffice) {
             $declare = "
@@ -146,7 +141,7 @@ WHERE UO.TenantId = {$tenantId} AND UO.UserId = {$userId} AND UO.IsDefault = 1;
         );
     }
 
-    // Only digits are allowed into the SQL text (stops SQL injection).
+   
     private static function intList(?string $ids): ?string
     {
         if ($ids === null || trim($ids) === '') {

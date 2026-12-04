@@ -1,8 +1,6 @@
 import type { FundingSourceLine } from "@/lib/api";
 
-// PDF / Print for Funding Source Information, laid out like the old ERP print:
-// extracted date and time at the top left, seal in the middle, bold title, then one boxed table
-// with column lines but no lines between rows. Widths ("w" = share of the table width) measured off the old print.
+
 
 const COLUMNS: Array<{ label: string; w: number; value: (r: FundingSourceLine) => string }> = [
     { label: "Funding Source Code", w: 0.093, value: (r) => r.code ?? "" },
@@ -14,7 +12,7 @@ const COLUMNS: Array<{ label: string; w: number; value: (r: FundingSourceLine) =
     { label: "Status", w: 0.084, value: (r) => r.status ?? "" },
 ];
 
-// "2023-01-09" -> "01/09/2023", like the old print.
+
 function slashDate(iso: string | null): string {
     if (!iso) return "";
     const [y, m, d] = iso.split("-");
@@ -51,7 +49,7 @@ export async function downloadFundingSourcePdf({
     const pageHeight = doc.internal.pageSize.getHeight();
     const seal = await loadSeal(200);
 
-    // 1. Header: extracted date and time (the user's own clock, like the old print), seal, bold title.
+ 
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
     const date = `${pad(now.getMonth() + 1)}/${pad(now.getDate())}/${now.getFullYear()}`;
@@ -68,7 +66,7 @@ export async function downloadFundingSourcePdf({
     doc.setFont("helvetica", "bold");
     doc.text("Funding Source Information Report", pageWidth / 2, 50, { align: "center" });
 
-    // 2. The table: boxed, column lines, a line under the header, no lines between rows.
+  
     const tableWidth = pageWidth - MARGIN * 2;
     const columnStyles: Record<number, { cellWidth: number }> = {};
     COLUMNS.forEach((c, i) => {
@@ -89,18 +87,15 @@ export async function downloadFundingSourcePdf({
             const { x, y, width, height } = data.cell;
             doc.setDrawColor(0);
             doc.setLineWidth(0.25);
-            // Column lines on every cell.
+       
             doc.line(x, y, x, y + height);
             doc.line(x + width, y, x + width, y + height);
-            // Box top and the line under the header.
+           
             if (data.section === "head") {
                 doc.line(x, y, x + width, y);
                 doc.line(x, y + height, x + width, y + height);
             }
-            // Box bottom under the last row.
-            //if (data.section === "body" && data.row.index === rows.length - 1) {
-            //    doc.line(x, y + height, x + width, y + height);
-            //}
+          
         },
         didDrawPage: (data) => {
             doc.setDrawColor(0);
@@ -109,7 +104,7 @@ export async function downloadFundingSourcePdf({
         },
     });
 
-    // 3. Page numbers.
+  
     const pageCount = doc.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);

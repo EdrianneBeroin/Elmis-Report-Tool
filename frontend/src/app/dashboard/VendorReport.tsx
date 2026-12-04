@@ -6,8 +6,7 @@ import { describeApiError, fetchVendorReportData, type VendorData, type VendorLi
 import { downloadVendorPdf } from "./vendorPdf";
 import { downloadReportCsv } from "./reportCsv";
 
-// The table's columns on screen. To add/remove/reorder a column on screen, change only this list.
-// (The PDF has its own list in vendorPdf.ts, matching the old print.)
+
 const COLUMNS: Array<{ key: keyof VendorLine; label: string }> = [
     { key: "code", label: "Supplier Code" },
     { key: "name", label: "Supplier Name" },
@@ -37,8 +36,7 @@ function shortDate(iso: string | null): string {
     return `${m}/${d}/${y}`;
 }
 
-// No filters and no paging: the list is small and the same for everyone.
-// "run" is just a counter that changes each time Generate is pressed.
+
 export function VendorReport({ run }: { run: number | null }) {
     const [loaded, setLoaded] = useState<{ run: number; data: VendorData | null; error: string | null } | null>(
         null
@@ -74,7 +72,7 @@ export function VendorReport({ run }: { run: number | null }) {
         }
     }
 
-    // CSV carries the full supplier list shown on screen.
+   
     function exportCsv() {
         downloadReportCsv<VendorLine>({
             fileName: "supplier",

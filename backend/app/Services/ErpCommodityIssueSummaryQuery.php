@@ -5,19 +5,12 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 use PDO;
 
-// Commodity Issue Summary (old eLMIS form 6304, [reports].[CommodityIssueSummary]), rewritten filter-first.
-// Checked against the original logic on 2026-11-30: 664 = 664 rows, 0 differences, 5.9 s -> 1.1 s.
-//   1. #W: issuing warehouses in scope (warehouse box + office of the warehouse).
-//   2. #H: issue headers in the period (posted date) that have a line from one of those warehouses.
-//   3. #SDL: supporting document numbers (PTR, RIS, BL, RSD, ...) for those issues, read in ONE pass.
-//   4. #L: issue + issuing warehouse + RSD of its lines (the old report's grain).
-//   5. Names, plus offline (mobile) issues, one page.
+
 class ErpCommodityIssueSummaryQuery
 {
     private const TOTAL_COLUMN = '__total';
 
-    // One PDF section per central warehouse (office of the issuing warehouse), then date and issue no.
-    // Extra columns at the end keep the order fixed, so paging never repeats or skips a row between pages.
+
     private const ORDER_BY = 'ORDER BY X.[Central Warehouse Name], X.[Issued Date], X.[Issue No], X.[Issuing From], X.[RSD No], X.[PTR No], X.[RIS No], X.[BL No], X.[GP No], X.[PL No], X.[NOD No], X.[RFI No]';
 
     public static function run(
@@ -48,7 +41,7 @@ class ErpCommodityIssueSummaryQuery
 
         $pdo = DB::connection('sqlsrv_report')->getPdo();
         $stmt = $pdo->prepare($sql);
-        // Dates are bound parameters, never pasted into the SQL text.
+        
         $stmt->bindValue(':from_date', $fromDate);
         $stmt->bindValue(':to_date', $toDate);
         $stmt->execute();
@@ -88,7 +81,7 @@ class ErpCommodityIssueSummaryQuery
         int $page,
         int $perPage,
     ): string {
-        // Issuing side: W = warehouse, K = its office (online); SH has its own columns (offline).
+        
         $wh = [];
         $off = [];
         $head = [];
@@ -96,7 +89,7 @@ class ErpCommodityIssueSummaryQuery
             $wh[] = "W.WarehouseId IN ({$warehouses})";
             $off[] = "SH.WarehouseId IN ({$warehouses})";
         }
-        // Receiving Warehouse box: who the issue went TO (the old AdjReasonString).
+       
         if ($receivingWarehouses !== null) {
             $head[] = "A.AgainstId IN ({$receivingWarehouses})";
             $off[] = "SH.AgainstId IN ({$receivingWarehouses})";
@@ -112,7 +105,7 @@ class ErpCommodityIssueSummaryQuery
         $add($llgs, 'LLGId');
         $add($sdps, 'SDPId');
 
-        // Default scope: the user's default office, at that office's own level, read ONCE into variables.
+        
         $declare = '';
         if ($useDefaultOffice) {
             $declare = "
@@ -152,7 +145,7 @@ WHERE UO.TenantId = {$tenantId} AND UO.UserId = {$userId} AND UO.IsDefault = 1;
         );
     }
 
-    // Only digits are allowed into the SQL text (stops SQL injection).
+    
     private static function intList(?string $ids): ?string
     {
         if ($ids === null || trim($ids) === '') {

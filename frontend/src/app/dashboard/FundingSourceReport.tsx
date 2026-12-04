@@ -6,8 +6,7 @@ import { describeApiError, fetchFundingSourceReportData, type FundingSourceData,
 import { downloadFundingSourcePdf } from "./fundingSourcePdf";
 import { downloadReportCsv } from "./reportCsv";
 
-// The table's columns on screen. To add/remove/reorder a column on screen, change only this list.
-// (The PDF has its own list in fundingSourcePdf.ts, matching the old print.)
+
 const COLUMNS: Array<{ key: keyof FundingSourceLine; label: string }> = [
     { key: "code", label: "Funding Source Code" },
     { key: "description", label: "Funding Source Desc" },
@@ -29,8 +28,7 @@ function shortDate(iso: string | null): string {
     return `${m}/${d}/${y}`;
 }
 
-// No filters and no paging: the list is small and the same for everyone.
-// "run" is just a counter that changes each time Generate is pressed.
+
 export function FundingSourceReport({ run }: { run: number | null }) {
     const [loaded, setLoaded] = useState<{ run: number; data: FundingSourceData | null; error: string | null } | null>(
         null
@@ -66,7 +64,7 @@ export function FundingSourceReport({ run }: { run: number | null }) {
         }
     }
 
-    // CSV carries the full funding source list shown on screen.
+
     function exportCsv() {
         downloadReportCsv<FundingSourceLine>({
             fileName: "funding-source",

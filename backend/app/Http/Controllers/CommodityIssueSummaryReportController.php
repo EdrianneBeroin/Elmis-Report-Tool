@@ -10,12 +10,12 @@ use Throwable;
 
 class CommodityIssueSummaryReportController extends Controller
 {
-    // ERP form id of "Commodity Issue Summary". Saved templates are stored and checked under this id.
+    
     private const FORM_ID = 6304;
 
     private const DEFAULT_PER_PAGE = 500;
 
-    // The PDF asks for everything in one go, up to this many rows.
+    
     private const MAX_PER_PAGE = 5000;
 
     public function show(Request $request)
@@ -41,14 +41,13 @@ class CommodityIssueSummaryReportController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
         ]);
 
-        // 2. @TenantId, @OrgId, @UserId come from config and the logged-in user.
+        
         $user = $request->user();
         $tenantId = (int) config('erp.tenant_id');
         $orgId = (int) $user->org_id;
         $userId = (int) $user->erp_user_id;
 
-        // A saved template: the screen has already loaded its filters into the request.
-        // Here we only check that the template belongs to this user, like Warehouse Details does.
+       
         if (! empty($validated['template_id'])
             && ! ErpReportTemplateDirectory::isGrantedTo($tenantId, self::FORM_ID, $userId, $orgId, (int) $validated['template_id'])) {
             throw ValidationException::withMessages([
@@ -56,7 +55,7 @@ class CommodityIssueSummaryReportController extends Controller
             ]);
         }
 
-        // No dates picked: January 1st of this year to today, like the old system.
+       
         $fromDate = $validated['from_date'] ?? date('Y').'-01-01';
         $toDate = $validated['to_date'] ?? date('Y-m-d');
 
@@ -67,15 +66,14 @@ class CommodityIssueSummaryReportController extends Controller
         $llgIds = self::idList($validated['llg_ids'] ?? null);
         $sdpIds = self::idList($validated['sdp_ids'] ?? null);
 
-        // 3. Warehouse box = issuing warehouse; Receiving Warehouse box = who the issue went to.
-        // No office or issuing warehouse picked: default to the user's default office (as the issuer).
+        
         $useDefaultOffice = $warehouseIds === null && $provinceIds === null && $districtIds === null
             && $llgIds === null && $sdpIds === null;
 
         $page = (int) ($validated['page'] ?? 1);
         $perPage = (int) ($validated['per_page'] ?? self::DEFAULT_PER_PAGE);
 
-        // 4. Run the query.
+        
         try {
             $items = ErpCommodityIssueSummaryQuery::run(
                 tenantId: $tenantId,
@@ -102,7 +100,7 @@ class CommodityIssueSummaryReportController extends Controller
             ], 502);
         }
 
-        // 5. Send JSON back.
+        
         return response()->json([
             'items' => array_map([self::class, 'mapRow'], $items),
             'extracted_on' => date('Y-m-d'),
@@ -116,7 +114,7 @@ class CommodityIssueSummaryReportController extends Controller
         ]);
     }
 
-    // SQL column name (left) => JSON name (right).
+    
     private static function mapRow(array $row): array
     {
         $text = static function ($v) {

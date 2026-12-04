@@ -1,7 +1,5 @@
 import type { UserStatusLine } from "@/lib/api";
 
-// PDF / Print for the User Status Report, laid out like the old ERP "User Information Report":
-// extraction date, seal, title, a summary table by activity, then one table grouped by activity.
 
 const GROUPS: Array<{ key: string; heading: string }> = [
     { key: "Active", heading: "Active (Logged in within last 7 days)" },
@@ -64,7 +62,7 @@ export async function downloadUserStatusPdf({
     const pageHeight = doc.internal.pageSize.getHeight();
     const seal = await loadSeal(200);
 
-    // 1. Header: extraction date, seal, title.
+  
     doc.setFontSize(7);
     doc.setFont("helvetica", "bold");
     doc.text("Report Extracted Date :", 10, 12);
@@ -75,7 +73,7 @@ export async function downloadUserStatusPdf({
     doc.setFont("helvetica", "bold");
     doc.text("User Information Report", pageWidth / 2, 36, { align: "center" });
 
-    // 2. Summary table: users per activity state.
+    
     const total = rows.length;
     const present = GROUPS.map((g) => ({ ...g, rows: rows.filter((r) => r.activity === g.key) })).filter(
         (g) => g.rows.length > 0
@@ -94,7 +92,7 @@ export async function downloadUserStatusPdf({
         headStyles: { fillColor: [255, 255, 255], textColor: 0, fontStyle: "bold" },
     });
 
-    // 3. Main table: one heading row per activity state, Line Id restarting in each.
+ 
     const body: Array<Array<string | { content: string; colSpan: number; styles: object }>> = [];
     for (const g of present) {
         body.push([
@@ -118,7 +116,7 @@ export async function downloadUserStatusPdf({
         headStyles: { fillColor: [255, 255, 255], textColor: 0, fontStyle: "bold", halign: "center" },
     });
 
-    // 4. Page numbers.
+
     const pageCount = doc.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);

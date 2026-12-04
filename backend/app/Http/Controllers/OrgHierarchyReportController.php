@@ -8,7 +8,7 @@ use Throwable;
 
 class OrgHierarchyReportController extends Controller
 {
-    // ERP form id of "Organization Hierarchy Detail" (from GetReportDetails in the procedure).
+    
     //private const FORM_ID = 6305;
 
     private const DEFAULT_PER_PAGE = 500;
@@ -31,7 +31,7 @@ class OrgHierarchyReportController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
         ]);
 
-        // 2. @TenantId, @OrgId, @UserId come from config and the logged-in user.
+       
         $user = $request->user();
         $tenantId = (int) config('erp.tenant_id');
         $orgId = (int) $user->org_id;
@@ -42,7 +42,7 @@ class OrgHierarchyReportController extends Controller
         $llgIds = self::idList($validated['llg_ids'] ?? null);
         $sdpIds = self::idList($validated['sdp_ids'] ?? null);
 
-        // 3. No filter picked: default to the logged-in user's default office.
+        
         $defaultForUserId = null;
         if ($provinceIds === null && $districtIds === null && $llgIds === null && $sdpIds === null) {
             $defaultForUserId = $userId;
@@ -51,7 +51,6 @@ class OrgHierarchyReportController extends Controller
         $page = (int) ($validated['page'] ?? 1);
         $perPage = (int) ($validated['per_page'] ?? self::DEFAULT_PER_PAGE);
 
-        // 4. Run the query.
         try {
             $items = ErpOrgHierarchyQuery::run(
                 tenantId: $tenantId,
@@ -73,7 +72,7 @@ class OrgHierarchyReportController extends Controller
             ], 502);
         }
 
-        // 5. Send JSON back.
+        
         return response()->json([
             'items' => array_map([self::class, 'mapRow'], $items),
             'extracted_on' => date('Y-m-d'),
@@ -87,7 +86,7 @@ class OrgHierarchyReportController extends Controller
         ]);
     }
 
-    // SQL column name (left) => JSON name (right).
+   
     private static function mapRow(array $row): array
     {
         $text = static function ($v) {
