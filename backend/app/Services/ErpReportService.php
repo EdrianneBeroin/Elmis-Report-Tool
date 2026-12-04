@@ -225,12 +225,20 @@ class ErpReportService
         foreach ([
             'WarehouseId' => $warehouseIds,
             'ProductId' => $productIds,
-            'ProvinceId' => $provinceIds,
         ] as $column => $ids) {
             $list = self::intList($ids);
             if ($list !== null) {
                 $scope .= "\n      AND [{$column}] IN ({$list})";
             }
+        }
+
+        // The Region / Province picker returns org ids of any level (region, province, city or office),
+        // and in this table ProvinceId holds the region while DistrictId holds the province.
+        // Org ids are unique across levels, so match the chosen id at whichever level it is.
+        $orgList = self::intList($provinceIds);
+        if ($orgList !== null) {
+            $scope .= "\n      AND ([ProvinceId] IN ({$orgList}) OR [DistrictId] IN ({$orgList})"
+                ." OR [LLGId] IN ({$orgList}) OR [SDPId] IN ({$orgList}))";
         }
 
         $where = '';
