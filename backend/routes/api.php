@@ -28,6 +28,7 @@ use App\Http\Controllers\StockSummaryReportController;
 use App\Http\Controllers\OutboundSummaryReportController;
 use App\Http\Controllers\InboundSummaryReportController;
 use App\Http\Controllers\AbcInventoryReportController;
+use App\Http\Controllers\StockCardReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -72,4 +73,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/reports/outbound-summary/data', [OutboundSummaryReportController::class, 'show']);
     Route::get('/reports/inbound-summary/data', [InboundSummaryReportController::class, 'show']);
     Route::get('/reports/abc-inventory/data', [AbcInventoryReportController::class, 'show']);
+    Route::get('/reports/stock-card/data', [StockCardReportController::class, 'show']);
 });
