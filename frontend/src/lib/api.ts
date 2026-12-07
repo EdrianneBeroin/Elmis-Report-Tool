@@ -1392,3 +1392,45 @@ export async function fetchStockCardReportData(
     };
 }
 
+export type MovementPerSkuLine = {
+    warehouseName: string | null; productCode: string | null; productDesc: string | null; uom: string | null;
+    batchNo: string | null; expiryDate: string | null; bin: string | null; sourceDocNo: string | null;
+    qcStatus: string | null; endUser: string | null; transactionDate: string | null; transactionNo: string | null;
+    receivedQty: number; issuedQty: number; adjustmentQty: number; disposeQty: number;
+    balanceQty: number; unitCost: number; stockValue: number; againstName: string | null;
+};
+
+export type MovementPerSkuData = {
+    items: MovementPerSkuLine[];
+    extractedOn: string | null;
+    period: { fromDate: string; toDate: string } | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchMovementPerSkuReportData(
+    templateId: number | null,
+    filters?: ReportFilters,
+    page = 1,
+    perPage?: number,
+    includeZero = false
+): Promise<MovementPerSkuData> {
+    const params = new URLSearchParams();
+    if (templateId) params.set("template_id", String(templateId));
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    if (includeZero) params.set("include_zero", "1");
+    applyFilters(params, filters);
+
+    const response = await apiFetch(`/api/reports/movement-per-sku/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: data.items as MovementPerSkuLine[],
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        period: data.period ? { fromDate: data.period.from_date, toDate: data.period.to_date } : null,
+        pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+    };
+}
+
+
