@@ -1434,3 +1434,66 @@ export async function fetchMovementPerSkuReportData(
 }
 
 
+export type QuarterlyStockOutSummaryLine = {
+    productCode: string | null; productDesc: string | null; productGroup: string | null; facilityType: string | null;
+    facilities: number; reported: number; stocked: number; stockout: number;
+};
+
+export type QuarterlyStockOutDetailLine = {
+    productCode: string | null; productDesc: string | null; productGroup: string | null; facilityType: string | null;
+    facilityName: string | null; stockBalance: number; status: string | null;
+};
+
+export type QuarterlyStockOutView = "summary" | "detail";
+
+export type QuarterlyStockOutTotals = {
+    rows: number; reported: number; stocked: number; stockout: number; balance: number;
+};
+
+export type QuarterlyStockOutData = {
+    view: QuarterlyStockOutView;
+    summary: QuarterlyStockOutSummaryLine[];
+    detail: QuarterlyStockOutDetailLine[];
+    year: string | null;
+    quarter: number;
+    totals: QuarterlyStockOutTotals | null;
+    extractedOn: string | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchQuarterlyStockOutReportData(
+    templateId: number | null,
+    filters: ReportFilters | undefined,
+    quarter: number,
+    view: QuarterlyStockOutView,
+    page = 1,
+    perPage?: number,
+    sort: "stocked" | "code" = "stocked"
+): Promise<QuarterlyStockOutData> {
+    const params = new URLSearchParams();
+    if (templateId) params.set("template_id", String(templateId));
+    params.set("quarter", String(quarter));
+    params.set("view", view);
+    params.set("sort", sort);
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    applyFilters(params, filters);
+
+    const response = await apiFetch(`/api/reports/quarterly-stock-out/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    const p = data.pagination;
+    const v = (data.view ?? view) as QuarterlyStockOutView;
+
+    return {
+        view: v,
+        summary: v === "summary" ? (data.items as QuarterlyStockOutSummaryLine[]) : [],
+        detail: v === "detail" ? (data.items as QuarterlyStockOutDetailLine[]) : [],
+        year: (data.year ?? null) as string | null,
+        quarter: Number(data.quarter ?? quarter),
+        totals: (data.totals ?? null) as QuarterlyStockOutTotals | null,
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+    };
+}
+
+

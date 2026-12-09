@@ -38,6 +38,7 @@ import { InboundSummaryReport } from "./InboundSummaryReport";
 import { AbcInventoryReport } from "./AbcInventoryReport";
 import { StockCardReport } from "./StockCardReport";
 import { MovementPerSkuReport } from "./MovementPerSkuReport";
+import { QuarterlyStockOutReport } from "./QuarterlyStockOutReport";
 
 type ReportBase = {
   id: string;
@@ -310,6 +311,17 @@ type MovementPerSkuEntry = {
     submittedOn: string;
     reportKey: string;
 };
+type QuarterlyStockOutEntry = {
+    kind: "quarterly-stock-out";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
 
 type ReceiveReportEntry = {
   kind: "pending-receive" | "receive-status" | "dispose-detail" | "batch-wise-statement" | "in-transit" | "requisition-summary";
@@ -358,13 +370,14 @@ type PoolReport =
     | InboundSummaryEntry
     | AbcInventoryEntry
     | StockCardEntry
-    | MovementPerSkuEntry;
+    | MovementPerSkuEntry
+    | QuarterlyStockOutEntry;
 
 // report key for conditioned filter
-const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report", "batch-wise-statement", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary", "abc-inventory", "stock-card", "movement-per-sku"];
-const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "abc-inventory", "stock-card",];
+const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report", "batch-wise-statement", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary", "abc-inventory", "stock-card", "movement-per-sku", "quarterly-stock-out"];
+const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "abc-inventory", "stock-card", "quarterly-stock-out"];
 const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary", "abc-inventory", "stock-card", "movement-per-sku"];
-const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "commodity-issue-detail", "outbound-summary", "stock-summary", "inbound-summary", "stock-card", "movement-per-sku"];
+const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "commodity-issue-detail", "outbound-summary", "stock-summary", "inbound-summary", "stock-card", "movement-per-sku", "quarterly-stock-out"];
 const forFiscalYear_list = ["dispense"];
 // covers a whole fiscal year, so only the fiscal year picker is shown
 const forFiscalYearOnly_list = ["batch-wise-statement"];
@@ -710,6 +723,17 @@ const REPORTS: PoolReport[] = [
         submittedOn: "2026-12-06",
         reportKey: "movement-per-sku",
     },
+    {
+        kind: "quarterly-stock-out",
+        id: "RPT-QSO-001",
+        title: "Quarterly Stock Out",
+        type: "Quarterly Stock Out",
+        facility: "DOH Central Warehouse",
+        period: "Current",
+        submittedBy: "System",
+        submittedOn: "2026-12-08",
+        reportKey: "quarterly-stock-out",
+    },
 ];
 
 
@@ -782,6 +806,8 @@ export default function Dashboard() {
   const [stockCardPage, setStockCardPage] = useState(1);
   const [movementPerSkuRun, setMovementPerSkuRun] = useState<RunScope | null>(null);
   const [movementPerSkuPage, setMovementPerSkuPage] = useState(1);
+  const [quarterlyStockOutRun, setQuarterlyStockOutRun] = useState<RunScope | null>(null);
+  const [quarterlyStockOutPage, setQuarterlyStockOutPage] = useState(1);
 
   const [fundingSourceRun, setFundingSourceRun] = useState<number | null>(null);
   const [programmeRun, setProgrammeRun] = useState<number | null>(null);
@@ -966,6 +992,8 @@ export default function Dashboard() {
     setStockCardPage(1);
     setMovementPerSkuRun(null)
     setMovementPerSkuPage(1);
+    setQuarterlyStockOutRun(null)
+    setQuarterlyStockOutPage(1);
   }
 
   if (selectedId !== stockStatusResetKey) {
@@ -1139,6 +1167,8 @@ export default function Dashboard() {
       case "stock-card":
             return null;
       case "movement-per-sku":
+            return null;
+      case "quarterly-stock-out":
             return null;
       case "stock-detail":
         return remoteStockDetailTemplateId;
@@ -1450,7 +1480,7 @@ export default function Dashboard() {
                     selectedReport.kind === "stock-status" ||
                     selectedReport.kind === "near-expiry" ||
                                           selectedReport.kind === "stock-detail" ||
-                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report" || selectedReport.kind === "purchase-return-report" || selectedReport.kind === "vendor-info-report" || selectedReport.kind === "commodity-issue-detail" || selectedReport.kind === "commodity-receive-summary" || selectedReport.kind === "commodity-issue-summary" || selectedReport.kind === "stock-summary" || selectedReport.kind === "outbound-summary" || selectedReport.kind === "inbound-summary" || selectedReport.kind === "abc-inventory" || selectedReport.kind === "stock-card" || selectedReport.kind === "movement-per-sku"
+                                          selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report" || selectedReport.kind === "purchase-return-report" || selectedReport.kind === "vendor-info-report" || selectedReport.kind === "commodity-issue-detail" || selectedReport.kind === "commodity-receive-summary" || selectedReport.kind === "commodity-issue-summary" || selectedReport.kind === "stock-summary" || selectedReport.kind === "outbound-summary" || selectedReport.kind === "inbound-summary" || selectedReport.kind === "abc-inventory" || selectedReport.kind === "stock-card" || selectedReport.kind === "movement-per-sku" || selectedReport.kind === "quarterly-stock-out"
                   ) && (
                     <button
                       onClick={() => {
@@ -1621,6 +1651,14 @@ export default function Dashboard() {
                         } else if (selectedReport.kind === "movement-per-sku") {
                             setMovementPerSkuPage(1);
                             setMovementPerSkuRun({
+                                templateId: null,
+                                filters: reportFilters,
+                                dateFrom: null,
+                                dateTo: null,
+                            });
+                        } else if (selectedReport.kind === "quarterly-stock-out") {
+                            setQuarterlyStockOutPage(1);
+                            setQuarterlyStockOutRun({
                                 templateId: null,
                                 filters: reportFilters,
                                 dateFrom: null,
@@ -1865,6 +1903,12 @@ export default function Dashboard() {
                        run={movementPerSkuRun}
                        page={movementPerSkuPage}
                        onPageChange={setMovementPerSkuPage}
+                    />
+              ) : selectedReport.kind === "quarterly-stock-out" ? (
+                     <QuarterlyStockOutReport
+                       run={quarterlyStockOutRun}
+                       page={quarterlyStockOutPage}
+                       onPageChange={setQuarterlyStockOutPage}
                     />
               ) : (
 
