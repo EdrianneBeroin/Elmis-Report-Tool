@@ -1496,4 +1496,42 @@ export async function fetchQuarterlyStockOutReportData(
     };
 }
 
+export type ExpiredDrugListLine = {
+    warehouse: string | null; region: string | null; province: string | null; city: string | null; healthFacility: string | null;
+    productCode: string | null; productDesc: string | null; batchNo: string | null; expiryDate: string | null;
+    vvmStage: string | null; qcStatus: string | null; qtyExpired: number; uom: string | null; poNumber: string | null;
+};
+
+export type ExpiredDrugListData = {
+    items: ExpiredDrugListLine[];
+    totalQty: number;
+    extractedOn: string | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchExpiredDrugListReportData(
+    templateId: number | null,
+    filters: ReportFilters | undefined,
+    page = 1,
+    perPage?: number
+): Promise<ExpiredDrugListData> {
+    const params = new URLSearchParams();
+    if (templateId && templateId > 0) params.set("template_id", String(templateId));
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    applyFilters(params, filters);
+
+    const response = await apiFetch(`/api/reports/expired-drug-list/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: (data.items ?? []) as ExpiredDrugListLine[],
+        totalQty: Number(data.total_qty ?? 0),
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+    };
+}
+
+
 

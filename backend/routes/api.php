@@ -31,6 +31,7 @@ use App\Http\Controllers\AbcInventoryReportController;
 use App\Http\Controllers\StockCardReportController;
 use App\Http\Controllers\MovementPerSkuReportController;
 use App\Http\Controllers\QuarterlyStockOutReportController;
+use App\Http\Controllers\ExpiredDrugListReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -78,4 +79,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/reports/stock-card/data', [StockCardReportController::class, 'show']);
     Route::get('/reports/movement-per-sku/data', [MovementPerSkuReportController::class, 'show']);
     Route::get('/reports/quarterly-stock-out/data', [QuarterlyStockOutReportController::class, 'show']);
+    Route::get('/reports/expired-drug-list/data', [ExpiredDrugListReportController::class, 'show']);
 });

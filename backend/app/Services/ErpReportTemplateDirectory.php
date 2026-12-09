@@ -21,6 +21,7 @@ class ErpReportTemplateDirectory
         'warehouse-details' => 6071,
         'commodity-issue-detail' => 6279,
         'stock-summary' => 6369,
+        'expired-drug-list' => 6288,
         
     ];
 
