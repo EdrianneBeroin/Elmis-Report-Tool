@@ -108,11 +108,15 @@ export function ReportList({
   reports,
   selectedId,
   onSelect,
+  homeSelected,
+  onHome,
   hueFor,
 }: {
   reports: ReportListItem[];
   selectedId: string;
   onSelect: (id: string) => void;
+  homeSelected: boolean;
+  onHome: () => void;
   hueFor: (kind: string) => { base: string; soft: string };
 }) {
   const [search, setSearch] = useState("");
@@ -177,6 +181,18 @@ export function ReportList({
   return (
     <>
       <div className="p-4 flex flex-col gap-2 border-b" style={{ borderColor: "var(--border-hairline)" }}>
+        <button
+          type="button"
+          onClick={onHome}
+          aria-current={homeSelected ? "page" : undefined}
+          className={"w-full rounded-lg px-3 py-2 text-left text-sm transition-colors " + (homeSelected ? "font-semibold" : "font-medium")}
+          style={{
+            backgroundColor: homeSelected ? "var(--hue-teal-soft)" : "transparent",
+            color: homeSelected ? "var(--series-1)" : "var(--text-primary)",
+          }}
+        >
+          Overview
+        </button>
         <div className="relative">
           <input
             value={search}

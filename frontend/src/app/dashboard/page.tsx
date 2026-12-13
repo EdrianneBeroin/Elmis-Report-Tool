@@ -15,6 +15,7 @@ import {
 import { ReportFilterPanel } from "./ReportFilterPanel";
 import { PropertyTransferReport } from "./PropertyTransferReport";
 import { ReportList, rememberRecentReport } from "./ReportList";
+import { DashboardHome } from "./DashboardHome";
 import { Annex10Report, type A10Template } from "./Annex10Report";
 import { CurrentStockStatusReport } from "./CurrentStockStatusReport";
 import { NearExpiryReport } from "./NearExpiryReport";
@@ -783,13 +784,18 @@ function hueFor(kind: string): { base: string; soft: string } {
   return REPORT_HUE[kind] ?? { base: "var(--series-1)", soft: "var(--hue-violet-soft)" };
 }
 
+const HOME_ID = "home";
+
+type PendingOpen = { id: string; filters: ReportFilters; run: boolean };
+
 export default function Dashboard() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [sessionAttempt, setSessionAttempt] = useState(0);
-  const [selectedId, setSelectedId] = useState<string>(REPORTS[0].id);
+  const [selectedId, setSelectedId] = useState<string>(HOME_ID);
+  const [pendingOpen, setPendingOpen] = useState<PendingOpen | null>(null);
   const [reportFilters, setReportFilters] = useState<ReportFilters>({});
 
   const [a10Page, setA10Page] = useState(1);
@@ -850,7 +856,7 @@ export default function Dashboard() {
   const [receiveRun, setReceiveRun] = useState<RunScope | null>(null);
   const [scopeError, setScopeError] = useState<string | null>(null);
   const [a10TemplateName, setA10TemplateName] = useState<string>("--None--");
-  const [a10TemplateResetKey, setA10TemplateResetKey] = useState<string>(REPORTS[0].id);
+  const [a10TemplateResetKey, setA10TemplateResetKey] = useState<string>(HOME_ID);
   const [remoteA10Templates, setRemoteA10Templates] = useState<ReportTemplate[]>([
     { id: -1, name: "--None--", filters: {} },
   ]);
@@ -871,7 +877,7 @@ export default function Dashboard() {
     { id: -1, name: "--None--", filters: {} },
   ]);
   const [stockStatusTemplateName, setStockStatusTemplateName] = useState<string>("--None--");
-  const [stockStatusResetKey, setStockStatusResetKey] = useState<string>(REPORTS[0].id);
+  const [stockStatusResetKey, setStockStatusResetKey] = useState<string>(HOME_ID);
   const [remoteStockStatusTemplates, setRemoteStockStatusTemplates] = useState<ReportTemplate[]>([
     { id: -1, name: "--None--", filters: {} },
   ]);
@@ -1251,9 +1257,231 @@ export default function Dashboard() {
     remoteNearExpiryTemplateId,
   ]);
 
+  function generate(filters: ReportFilters) {
+    if (!selectedReport) return;
+    const hasScope =
+      // the fiscal year counts as the filter, as in v3
+      forFiscalYearOnly_list.includes(selectedReport.kind) ||
+      (activeTemplateId ?? 0) > 0 ||
+      (user?.warehouse_id ?? null) !== null ||
+      filters.periodId != null ||
+      (filters.warehouseIds?.length ?? 0) > 0 ||
+      (filters.productIds?.length ?? 0) > 0 ||
+        (filters.provinceIds?.length ?? 0) > 0 ||
+        (filters.districtIds?.length ?? 0) > 0 ||
+        (filters.llgIds?.length ?? 0) > 0 ||
+        (filters.sdpIds?.length ?? 0) > 0;
+    if (!hasScope) {
+      setScopeError("Please select at least one filter.");
+      return;
+    }
+    setScopeError(null);
+
+    if (selectedReport.kind === "a10") {
+      setA10Page(1);
+      setA10Run({
+        templateId: remoteA10TemplateId,
+        filters,
+        dateFrom: activeA10Template?.dateFrom
+          ? mmddyyyyToIso(activeA10Template.dateFrom)
+          : null,
+        dateTo: activeA10Template?.dateTo
+          ? mmddyyyyToIso(activeA10Template.dateTo)
+          : null,
+      });
+    } else if (selectedReport.kind === "stock-status") {
+      setStockStatusPage(1);
+      setStockStatusRun({
+        templateId: remoteStockStatusTemplateId,
+        filters,
+        dateFrom: null,
+        dateTo: null,
+      });
+    } else if (selectedReport.kind === "stock-detail") {
+      setStockDetailPage(1);
+      setStockDetailRun({
+        templateId: remoteStockDetailTemplateId,
+        filters,
+        dateFrom: null,
+        dateTo: null,
+      });
+    } else if (selectedReport.kind === "dispense") {
+      setDispensePage(1);
+      setDispenseRun({
+        templateId: remoteDispenseTemplateId,
+        filters,
+        dateFrom: null,
+        dateTo: null,
+      });
+    } else if (isReceiveKind(selectedReport.kind)) {
+      setReceivePage(1);
+      setReceiveRun({
+        templateId: remoteReceiveTemplateId,
+        filters,
+        dateFrom: null,
+        dateTo: null,
+      });
+    } else if (selectedReport.kind === "warehouse-detail-report") {
+        setWarehouseDetailsPage(1);
+        setWarehouseDetailsRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "user-status-report") {
+        setUserStatusPage(1);
+        setUserStatusRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "org-hierarchy-report") {
+        setOrgHierarchyPage(1);
+        setOrgHierarchyRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "purchase-return-report") {
+        setpurchaseReturnPage(1);
+        setpurchaseReturnRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "commodity-issue-detail") {
+        setcommodityIssueDetailPage(1);
+        setcommodityIssueDetailRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "commodity-receive-summary") {
+        setcommodityReceiveSummaryPage(1);
+        setcommodityReceiveSummaryRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "commodity-issue-summary") {
+        setcommodityIssueSummaryPage(1);
+        setcommodityIssueSummaryRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "stock-summary") {
+        setstockSummaryPage(1);
+        setstockSummaryRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "outbound-summary") {
+        setOutboundSummaryPage(1);
+        setOutboundSummaryRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "inbound-summary") {
+        setInboundSummaryPage(1);
+        setInboundSummaryRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "abc-inventory") {
+        setAbcInventoryPage(1);
+        setAbcInventoryRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "stock-card") {
+        setStockCardPage(1);
+        setStockCardRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "movement-per-sku") {
+        setMovementPerSkuPage(1);
+        setMovementPerSkuRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "quarterly-stock-out") {
+        setQuarterlyStockOutPage(1);
+        setQuarterlyStockOutRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "expired-drug-list") {
+        setExpiredDrugListPage(1);
+        setExpiredDrugListRun({
+            templateId: remoteExpiredDrugListTemplateId,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "funding-source-info") {
+        setFundingSourceRun((n) => (n ?? 0) + 1);
+    } else if (selectedReport.kind === "programme-info-report") {
+        setProgrammeRun((n) => (n ?? 0) + 1);
+    } else if (selectedReport.kind === "manufacturer-report") {
+        setmanufacturerInfoRun((n) => (n ?? 0) + 1);
+    } else if (selectedReport.kind === "vendor-info-report") {
+        setvendorInfoRun((n) => (n ?? 0) + 1);
+    }
+
+      else {
+      setNearExpiryPage(1);
+      setNearExpiryRun({
+        templateId: remoteNearExpiryTemplateId,
+        filters,
+        dateFrom: null,
+        dateTo: null,
+      });
+    }
+  }
+
   function selectReport(id: string) {
     rememberRecentReport(id);
     setSelectedId(id);
+  }
+
+  function openReportKind(kind: string) {
+    const report = REPORTS.find((r) => r.kind === kind);
+    if (!report) return;
+    rememberRecentReport(report.id);
+    setPendingOpen({ id: report.id, filters: {}, run: true });
+  }
+
+  if (pendingOpen && user) {
+    if (selectedId !== pendingOpen.id) {
+      setSelectedId(pendingOpen.id);
+    } else if (a10TemplateResetKey === selectedId) {
+      setPendingOpen(null);
+      setReportFilters(pendingOpen.filters);
+      if (pendingOpen.run) generate(pendingOpen.filters);
+    }
   }
 
   if (loading) {
@@ -1343,6 +1571,8 @@ export default function Dashboard() {
             reports={REPORTS}
             selectedId={selectedId}
             onSelect={selectReport}
+            homeSelected={selectedId === HOME_ID}
+            onHome={() => setSelectedId(HOME_ID)}
             hueFor={hueFor}
           />
         </aside>
@@ -1352,11 +1582,15 @@ export default function Dashboard() {
           style={{ backgroundColor: "var(--surface-1)", borderColor: "var(--border-hairline)" }}
         >
           {!selectedReport ? (
-            <div className="flex-1 flex items-center justify-center">
-              <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-                Select a report from the pool to view its details.
-              </p>
-            </div>
+            user && (
+              <DashboardHome
+                user={user}
+                reports={REPORTS}
+                hueFor={hueFor}
+                onOpenKind={openReportKind}
+                onSelect={selectReport}
+              />
+            )
           ) : (
             <div className="contents">
               <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -1565,215 +1799,7 @@ export default function Dashboard() {
                                           selectedReport.kind === "expired-drug-list"
                   ) && (
                     <button
-                      onClick={() => {
-
-
-
-
-
-
-                        const hasScope =
-                          // the fiscal year counts as the filter, as in v3
-                          forFiscalYearOnly_list.includes(selectedReport.kind) ||
-                          (activeTemplateId ?? 0) > 0 ||
-                          (user?.warehouse_id ?? null) !== null ||
-                          reportFilters.periodId != null ||
-                          (reportFilters.warehouseIds?.length ?? 0) > 0 ||
-                          (reportFilters.productIds?.length ?? 0) > 0 ||
-                            (reportFilters.provinceIds?.length ?? 0) > 0 ||
-                            (reportFilters.districtIds?.length ?? 0) > 0 ||
-                            (reportFilters.llgIds?.length ?? 0) > 0 ||
-                            (reportFilters.sdpIds?.length ?? 0) > 0;
-                        if (!hasScope) {
-                          setScopeError("Please select at least one filter.");
-                          return;
-                        }
-                        setScopeError(null);
-
-                        if (selectedReport.kind === "a10") {
-                          setA10Page(1);
-                          setA10Run({
-                            templateId: remoteA10TemplateId,
-                            filters: reportFilters,
-                            dateFrom: activeA10Template?.dateFrom
-                              ? mmddyyyyToIso(activeA10Template.dateFrom)
-                              : null,
-                            dateTo: activeA10Template?.dateTo
-                              ? mmddyyyyToIso(activeA10Template.dateTo)
-                              : null,
-                          });
-                        } else if (selectedReport.kind === "stock-status") {
-                          setStockStatusPage(1);
-                          setStockStatusRun({
-                            templateId: remoteStockStatusTemplateId,
-                            filters: reportFilters,
-                            dateFrom: null,
-                            dateTo: null,
-                          });
-                        } else if (selectedReport.kind === "stock-detail") {
-                          setStockDetailPage(1);
-                          setStockDetailRun({
-                            templateId: remoteStockDetailTemplateId,
-                            filters: reportFilters,
-                            dateFrom: null,
-                            dateTo: null,
-                          });
-                        } else if (selectedReport.kind === "dispense") {
-                          setDispensePage(1);
-                          setDispenseRun({
-                            templateId: remoteDispenseTemplateId,
-                            filters: reportFilters,
-                            dateFrom: null,
-                            dateTo: null,
-                          });
-                        } else if (isReceiveKind(selectedReport.kind)) {
-                          setReceivePage(1);
-                          setReceiveRun({
-                            templateId: remoteReceiveTemplateId,
-                            filters: reportFilters,
-                            dateFrom: null,
-                            dateTo: null,
-                          });
-                        } else if (selectedReport.kind === "warehouse-detail-report") {
-                            setWarehouseDetailsPage(1);
-                            setWarehouseDetailsRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "user-status-report") {
-                            setUserStatusPage(1);
-                            setUserStatusRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "org-hierarchy-report") {
-                            setOrgHierarchyPage(1);
-                            setOrgHierarchyRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "purchase-return-report") {
-                            setpurchaseReturnPage(1);
-                            setpurchaseReturnRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "commodity-issue-detail") {
-                            setcommodityIssueDetailPage(1);
-                            setcommodityIssueDetailRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "commodity-receive-summary") {
-                            setcommodityReceiveSummaryPage(1);
-                            setcommodityReceiveSummaryRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "commodity-issue-summary") {
-                            setcommodityIssueSummaryPage(1);
-                            setcommodityIssueSummaryRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "stock-summary") {
-                            setstockSummaryPage(1);
-                            setstockSummaryRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "outbound-summary") {
-                            setOutboundSummaryPage(1);
-                            setOutboundSummaryRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "inbound-summary") {
-                            setInboundSummaryPage(1);
-                            setInboundSummaryRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "abc-inventory") {
-                            setAbcInventoryPage(1);
-                            setAbcInventoryRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "stock-card") {
-                            setStockCardPage(1);
-                            setStockCardRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "movement-per-sku") {
-                            setMovementPerSkuPage(1);
-                            setMovementPerSkuRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "quarterly-stock-out") {
-                            setQuarterlyStockOutPage(1);
-                            setQuarterlyStockOutRun({
-                                templateId: null,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "expired-drug-list") {
-                            setExpiredDrugListPage(1);
-                            setExpiredDrugListRun({
-                                templateId: remoteExpiredDrugListTemplateId,
-                                filters: reportFilters,
-                                dateFrom: null,
-                                dateTo: null,
-                            });
-                        } else if (selectedReport.kind === "funding-source-info") {
-                            setFundingSourceRun(Date.now());
-                        } else if (selectedReport.kind === "programme-info-report") {
-                            setProgrammeRun(Date.now());
-                        } else if (selectedReport.kind === "manufacturer-report") {
-                            setmanufacturerInfoRun(Date.now());
-                        } else if (selectedReport.kind === "vendor-info-report") {
-                            setvendorInfoRun(Date.now());
-                        }
-
-                          else {
-                          setNearExpiryPage(1);
-                          setNearExpiryRun({
-                            templateId: remoteNearExpiryTemplateId,
-                            filters: reportFilters,
-                            dateFrom: null,
-                            dateTo: null,
-                          });
-                        }
-                      }}
+                      onClick={() => generate(reportFilters)}
                       className="rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-90 transition-all"
                       style={{ backgroundColor: "var(--series-1)" }}
                     >

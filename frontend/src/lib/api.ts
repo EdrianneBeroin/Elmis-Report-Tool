@@ -388,10 +388,12 @@ export type NearExpiryData = {
 export async function fetchNearExpiryReportData(
   templateId: number | null,
   filters?: ReportFilters,
-  page = 1
+  page = 1,
+  perPage?: number
 ): Promise<NearExpiryData> {
   const params = new URLSearchParams();
   params.set("page", String(page));
+  if (perPage) params.set("per_page", String(perPage));
   if (templateId !== null && templateId > 0) {
     params.set("template_id", String(templateId));
   } else {
