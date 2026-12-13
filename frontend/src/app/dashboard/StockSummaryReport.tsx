@@ -8,6 +8,7 @@ import {
     type ReportFilters,
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 import { downloadStockSummaryPdf, qty, slashDate } from "./stockSummaryPdf";
 
 
@@ -77,12 +78,12 @@ export function StockSummaryReport({
 
     const [printing, setPrinting] = useState(false);
     const [pdfMessage, setPdfMessage] = useState<string | null>(null);
-    async function exportPdf(mode: "save" | "print" = "save") {
+    async function exportPdf(mode: "save" | "print" | ExportFormat = "save") {
         if (!run) return;
         setPdfMessage(null);
         if (pagination && pagination.total > PDF_MAX_ROWS) {
             setPdfMessage(
-                `This scope has ${pagination.total.toLocaleString()} rows. The PDF holds up to ${PDF_MAX_ROWS.toLocaleString()}: ` +
+                `This scope has ${pagination.total.toLocaleString()} rows. An export holds up to ${PDF_MAX_ROWS.toLocaleString()}: ` +
                 "pick a shorter period or fewer offices."
             );
             return;
@@ -90,6 +91,15 @@ export function StockSummaryReport({
         setPrinting(true);
         try {
             const all = await fetchStockSummaryReportData(run.templateId, run.filters, 1, PDF_MAX_ROWS);
+            if (mode === "csv" || mode === "xlsx") {
+                downloadReportCsv<StockSummaryLine>({
+                    format: mode,
+                    fileName: "stock-summary",
+                    rows: all.items,
+                    columns: COLUMNS.map((c) => ({ label: c.label, value: (r: StockSummaryLine) => cell(r, c) })),
+                });
+                return;
+            }
             await downloadStockSummaryPdf({
                 rows: all.items,
                 fromDate: all.period?.fromDate ?? null,
@@ -133,6 +143,24 @@ export function StockSummaryReport({
                         style={buttonStyle}
                     >
                         {printing ? "Preparing…" : "Download PDF"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportPdf("csv")}
+                        disabled={printing}
+                        className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download CSV
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportPdf("xlsx")}
+                        disabled={printing}
+                        className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download Excel
                     </button>
                     <button
                         type="button"

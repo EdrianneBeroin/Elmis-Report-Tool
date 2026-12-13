@@ -10,7 +10,7 @@ import {
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
 import { downloadReportPdf } from "./reportPdf";
-import { downloadReportCsv } from "./reportCsv";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 
 
 const COLUMNS: Array<{ key: keyof WarehouseDetailsLine; label: string }> = [
@@ -89,8 +89,9 @@ export function WarehouseDetailsReport({
     }
 
    
-    function exportCsv() {
+    function exportCsv(format: ExportFormat = "csv") {
         downloadReportCsv<WarehouseDetailsLine>({
+            format,
             fileName: "warehouse-details",
             rows,
             columns: COLUMNS.map((c) => ({ label: c.label, value: (r: WarehouseDetailsLine) => String(r[c.key] ?? "") })),
@@ -129,6 +130,14 @@ export function WarehouseDetailsReport({
                         style={buttonStyle}
                     >
                         Download CSV
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportCsv("xlsx")}
+                        className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download Excel
                     </button>
                     <button
                         type="button"

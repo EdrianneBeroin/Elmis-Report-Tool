@@ -10,7 +10,7 @@ import {
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
 import { downloadReportPdf } from "./reportPdf";
-import { downloadReportCsv } from "./reportCsv";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 
 type StockStatusLineItem = {
   productId: string;
@@ -132,8 +132,9 @@ function downloadStockStatusPdf(items: StockStatusLineItem[], mode: "save" | "pr
 
 // A CSV has no group headers, so the warehouse's Region/Province/City/Facility/Warehouse go on every
 // row as leading columns, followed by the product columns. Same rows as the PDF (the page on screen).
-function downloadStockStatusCsv(items: StockStatusLineItem[]) {
+function downloadStockStatusCsv(items: StockStatusLineItem[], format: ExportFormat = "csv") {
   downloadReportCsv<StockStatusLineItem>({
+    format,
     fileName: "current-stock-status",
     rows: items,
     includeSerial: false,
@@ -235,6 +236,14 @@ export function CurrentStockStatusReport({
             style={EXPORT_BUTTON_STYLE}
           >
             Download CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => downloadStockStatusCsv(rows, "xlsx")}
+            className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+            style={EXPORT_BUTTON_STYLE}
+          >
+            Download Excel
           </button>
           <button
             type="button"

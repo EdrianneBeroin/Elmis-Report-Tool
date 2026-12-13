@@ -10,7 +10,7 @@ import {
   type ReportPeriod,
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
-import { downloadReportCsv } from "./reportCsv";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 
 type A10LineItem = {
   productId: string;
@@ -232,8 +232,9 @@ const A10_CSV_VALUES: Array<(d: A10DisplayRow) => string> = [
 ];
 
 // Same rows as the PDF (the page on screen), one CSV row per line item, without the subtotal rows.
-function downloadA10Csv(items: A10LineItem[]) {
+function downloadA10Csv(items: A10LineItem[], format: ExportFormat = "csv") {
   downloadReportCsv<A10DisplayRow>({
+    format,
     fileName: "annex10-monthly-inventory",
     rows: items.map(toDisplayRow),
     includeSerial: false,
@@ -619,6 +620,14 @@ export function Annex10Report({
               style={EXPORT_BUTTON_STYLE}
             >
               Download CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadA10Csv(rows, "xlsx")}
+              className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+              style={EXPORT_BUTTON_STYLE}
+            >
+              Download Excel
             </button>
             <button
               type="button"

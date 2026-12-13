@@ -10,7 +10,7 @@ import {
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
 import { downloadReportPdf } from "./reportPdf";
-import { downloadReportCsv } from "./reportCsv";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 
 
 const COLUMNS: Array<{ key: keyof PurchaseReturnLine; label: string; numeric?: boolean; date?: boolean }> = [
@@ -112,12 +112,13 @@ export function PurchaseReturnReport({
     }
 
 
-    async function exportCsv() {
+    async function exportCsv(format: ExportFormat = "csv") {
         if (!run) return;
         setPrinting(true);
         try {
             const all = await fetchPurchaseReturnReportData(run.filters, 1, 5000);
             downloadReportCsv<PurchaseReturnLine>({
+                format,
                 fileName: "purchase-return",
                 rows: all.items,
                 columns: COLUMNS.map((c) => ({ label: c.label, value: (r: PurchaseReturnLine) => cell(r, c) })),
@@ -161,6 +162,15 @@ export function PurchaseReturnReport({
                         style={buttonStyle}
                     >
                         Download CSV
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportCsv("xlsx")}
+                        disabled={printing}
+                        className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download Excel
                     </button>
                     <button
                         type="button"

@@ -4,10 +4,13 @@ import {
     describeApiError,
     fetchQuarterlyStockOutReportData,
     type QuarterlyStockOutData,
+    type QuarterlyStockOutDetailLine,
+    type QuarterlyStockOutSummaryLine,
     type QuarterlyStockOutView,
     type ReportFilters,
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 import { LoadingOverlay, Spinner } from "./LoadingOverlay";
 import { downloadQuarterlyStockOutPdf, pct, qty, slashDate } from "./quarterlyStockOutPdf";
 
@@ -17,6 +20,16 @@ const SUMMARY_HEADS = ["Product Code", "Product Description", "Health Facility T
 const DETAIL_HEADS = ["Product Code", "Product Description", "Health Facility Type", "Health Facility Name", "Stock Balance", "Status"];
 const SUMMARY_RIGHT = [3, 4, 5, 6, 7];
 const DETAIL_RIGHT = [4];
+
+function summaryCells(r: QuarterlyStockOutSummaryLine): string[] {
+    return [r.productCode ?? "", r.productDesc ?? "", r.facilityType ?? "", qty(r.facilities), qty(r.reported),
+        qty(r.stocked), qty(r.stockout), pct(r.stockout, r.reported)];
+}
+
+function detailCells(r: QuarterlyStockOutDetailLine): string[] {
+    return [r.productCode ?? "", r.productDesc ?? "", r.facilityType ?? "", r.facilityName ?? "",
+        qty(r.stockBalance), r.status ?? ""];
+}
 
 function currentQuarter(): number {
     return Math.ceil((new Date().getMonth() + 1) / 3);
@@ -62,10 +75,8 @@ export function QuarterlyStockOutReport({
     const isSummary = view === "summary";
     const rows: string[][] = data
         ? isSummary
-            ? data.summary.map((r) => [r.productCode ?? "", r.productDesc ?? "", r.facilityType ?? "", qty(r.facilities), qty(r.reported),
-            qty(r.stocked), qty(r.stockout), pct(r.stockout, r.reported)])
-            : data.detail.map((r) => [r.productCode ?? "", r.productDesc ?? "", r.facilityType ?? "", r.facilityName ?? "",
-            qty(r.stockBalance), r.status ?? ""])
+            ? data.summary.map(summaryCells)
+            : data.detail.map(detailCells)
         : [];
     const heads = isSummary ? SUMMARY_HEADS : DETAIL_HEADS;
     const right = isSummary ? SUMMARY_RIGHT : DETAIL_RIGHT;
@@ -74,12 +85,12 @@ export function QuarterlyStockOutReport({
 
     const [printing, setPrinting] = useState(false);
     const [pdfMessage, setPdfMessage] = useState<string | null>(null);
-    async function exportPdf(mode: "save" | "print" = "save") {
+    async function exportPdf(mode: "save" | "print" | ExportFormat = "save") {
         if (!run) return;
         setPdfMessage(null);
         if (pagination && pagination.total > PDF_MAX_ROWS) {
             setPdfMessage(
-                `This scope has ${pagination.total.toLocaleString()} rows. The PDF holds up to ${PDF_MAX_ROWS.toLocaleString()}: ` +
+                `This scope has ${pagination.total.toLocaleString()} rows. An export holds up to ${PDF_MAX_ROWS.toLocaleString()}: ` +
                 (isSummary ? "pick fewer offices or products." : "switch to Summary, or pick fewer offices.")
             );
             return;
@@ -87,6 +98,15 @@ export function QuarterlyStockOutReport({
         setPrinting(true);
         try {
             const all = await fetchQuarterlyStockOutReportData(run.templateId, run.filters, quarter, view, 1, PDF_MAX_ROWS, "code");
+            if (mode === "csv" || mode === "xlsx") {
+                downloadReportCsv<string[]>({
+                    format: mode,
+                    fileName: `quarterly-stock-out_${all.year ?? ""}Q${all.quarter}_${view}`,
+                    rows: isSummary ? all.summary.map(summaryCells) : all.detail.map(detailCells),
+                    columns: heads.map((label, i) => ({ label, value: (cells: string[]) => cells[i] })),
+                });
+                return;
+            }
             await downloadQuarterlyStockOutPdf({ summary: all.summary, detail: all.detail, year: all.year, quarter: all.quarter, mode });
         } catch (err) {
             setPdfMessage(describeApiError(err));
@@ -165,6 +185,24 @@ export function QuarterlyStockOutReport({
                             ) : (
                                 "Download PDF"
                             )}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => exportPdf("csv")}
+                            disabled={printing}
+                            className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                            style={buttonStyle}
+                        >
+                            Download CSV
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => exportPdf("xlsx")}
+                            disabled={printing}
+                            className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                            style={buttonStyle}
+                        >
+                            Download Excel
                         </button>
                         <button
                             type="button"

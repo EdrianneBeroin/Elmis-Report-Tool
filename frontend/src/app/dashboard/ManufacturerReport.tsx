@@ -2,7 +2,7 @@
 import { NoRecordsDialog } from "./NoRecordsDialog";
 import { describeApiError, fetchManufacturerReportData, type ManufacturerData, type ManufacturerLine } from "@/lib/api";
 import { downloadManufacturerPdf } from "./manufacturerPdf";
-import { downloadReportCsv } from "./reportCsv";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 
 
 const COLUMNS: Array<{ key: keyof ManufacturerLine; label: string }> = [
@@ -63,8 +63,9 @@ export function ManufacturerReport({ run }: { run: number | null }) {
     }
 
    
-    function exportCsv() {
+    function exportCsv(format: ExportFormat = "csv") {
         downloadReportCsv<ManufacturerLine>({
+            format,
             fileName: "manufacturer",
             rows,
             columns: COLUMNS.map((c) => ({
@@ -105,6 +106,15 @@ export function ManufacturerReport({ run }: { run: number | null }) {
                         style={buttonStyle}
                     >
                         Download CSV
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportCsv("xlsx")}
+                        disabled={printing}
+                        className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download Excel
                     </button>
                     <button
                         type="button"

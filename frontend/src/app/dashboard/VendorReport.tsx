@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { NoRecordsDialog } from "./NoRecordsDialog";
 import { describeApiError, fetchVendorReportData, type VendorData, type VendorLine } from "@/lib/api";
 import { downloadVendorPdf } from "./vendorPdf";
-import { downloadReportCsv } from "./reportCsv";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 
 
 const COLUMNS: Array<{ key: keyof VendorLine; label: string }> = [
@@ -73,8 +73,9 @@ export function VendorReport({ run }: { run: number | null }) {
     }
 
    
-    function exportCsv() {
+    function exportCsv(format: ExportFormat = "csv") {
         downloadReportCsv<VendorLine>({
+            format,
             fileName: "supplier",
             rows,
             columns: COLUMNS.map((c) => ({
@@ -116,6 +117,15 @@ export function VendorReport({ run }: { run: number | null }) {
                         style={buttonStyle}
                     >
                         Download CSV
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportCsv("xlsx")}
+                        disabled={printing}
+                        className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download Excel
                     </button>
                     <button
                         type="button"

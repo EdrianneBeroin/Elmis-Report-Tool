@@ -8,6 +8,7 @@ import {
     type ReportFilters,
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 import { downloadMovementPerSkuPdf, money, qty, slashDate } from "./movementPerSkuPdf";
 
 const PDF_MAX_ROWS = 5000;
@@ -85,12 +86,12 @@ export function MovementPerSkuReport({
 
     const [printing, setPrinting] = useState(false);
     const [pdfMessage, setPdfMessage] = useState<string | null>(null);
-    async function exportPdf(mode: "save" | "print" = "save") {
+    async function exportPdf(mode: "save" | "print" | ExportFormat = "save") {
         if (!run) return;
         setPdfMessage(null);
         if (pagination && pagination.total > PDF_MAX_ROWS) {
             setPdfMessage(
-                `This scope has ${pagination.total.toLocaleString()} rows. The PDF holds up to ${PDF_MAX_ROWS.toLocaleString()}: ` +
+                `This scope has ${pagination.total.toLocaleString()} rows. An export holds up to ${PDF_MAX_ROWS.toLocaleString()}: ` +
                 "pick a shorter period or fewer offices."
             );
             return;
@@ -98,6 +99,15 @@ export function MovementPerSkuReport({
         setPrinting(true);
         try {
             const all = await fetchMovementPerSkuReportData(run.templateId, run.filters, 1, PDF_MAX_ROWS, includeZero);
+            if (mode === "csv" || mode === "xlsx") {
+                downloadReportCsv<MovementPerSkuLine>({
+                    format: mode,
+                    fileName: "movement-per-sku",
+                    rows: all.items,
+                    columns: COLUMNS.map((c) => ({ label: c.label, value: (r: MovementPerSkuLine) => cell(r, c) })),
+                });
+                return;
+            }
             await downloadMovementPerSkuPdf({ rows: all.items, mode });
         } catch (err) {
             setPdfMessage(describeApiError(err));
@@ -149,6 +159,24 @@ export function MovementPerSkuReport({
                         style={buttonStyle}
                     >
                         {printing ? "Preparing…" : "Download PDF"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportPdf("csv")}
+                        disabled={printing}
+                        className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download CSV
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportPdf("xlsx")}
+                        disabled={printing}
+                        className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download Excel
                     </button>
                     <button
                         type="button"

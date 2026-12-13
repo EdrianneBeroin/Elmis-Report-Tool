@@ -8,6 +8,7 @@ import {
     type ReportFilters,
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 import { downloadAbcInventoryPdf, qty, slashDate } from "./abcInventoryPdf";
 
 const PDF_MAX_ROWS = 5000;
@@ -80,12 +81,12 @@ export function AbcInventoryReport({
 
     const [printing, setPrinting] = useState(false);
     const [pdfMessage, setPdfMessage] = useState<string | null>(null);
-    async function exportPdf(mode: "save" | "print" = "save") {
+    async function exportPdf(mode: "save" | "print" | ExportFormat = "save") {
         if (!run) return;
         setPdfMessage(null);
         if (pagination && pagination.total > PDF_MAX_ROWS) {
             setPdfMessage(
-                `This scope has ${pagination.total.toLocaleString()} rows. The PDF holds up to ${PDF_MAX_ROWS.toLocaleString()}: ` +
+                `This scope has ${pagination.total.toLocaleString()} rows. An export holds up to ${PDF_MAX_ROWS.toLocaleString()}: ` +
                 "pick fewer warehouses or offices."
             );
             return;
@@ -93,6 +94,15 @@ export function AbcInventoryReport({
         setPrinting(true);
         try {
             const all = await fetchAbcInventoryReportData(run.templateId, run.filters, 1, PDF_MAX_ROWS);
+            if (mode === "csv" || mode === "xlsx") {
+                downloadReportCsv<AbcInventoryLine>({
+                    format: mode,
+                    fileName: "abc-inventory",
+                    rows: all.items,
+                    columns: COLUMNS.map((c) => ({ label: c.label, value: (r: AbcInventoryLine) => cell(r, c) })),
+                });
+                return;
+            }
             await downloadAbcInventoryPdf({ rows: all.items, mode });
         } catch (err) {
             setPdfMessage(describeApiError(err));
@@ -131,6 +141,24 @@ export function AbcInventoryReport({
                         style={buttonStyle}
                     >
                         {printing ? "Preparing…" : "Download PDF"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportPdf("csv")}
+                        disabled={printing}
+                        className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download CSV
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportPdf("xlsx")}
+                        disabled={printing}
+                        className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download Excel
                     </button>
                     <button
                         type="button"

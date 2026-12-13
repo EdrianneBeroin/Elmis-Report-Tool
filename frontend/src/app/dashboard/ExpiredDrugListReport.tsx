@@ -4,9 +4,11 @@ import {
     describeApiError,
     fetchExpiredDrugListReportData,
     type ExpiredDrugListData,
+    type ExpiredDrugListLine,
     type ReportFilters,
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 import { LoadingOverlay, Spinner } from "./LoadingOverlay";
 import { downloadExpiredDrugListPdf, qty, slashDate } from "./expiredDrugListPdf";
 
@@ -14,6 +16,11 @@ const PDF_MAX_ROWS = 5000;
 
 const HEADS = ["Warehouse", "Product Description", "Batch Number", "Expiry Date", "VVM Stage", "QC Status", "Quantity Expired", "UOM", "PO Number"];
 const RIGHT = [6];
+
+function toCells(r: ExpiredDrugListLine): string[] {
+    return [r.warehouse ?? "", r.productDesc ?? "", r.batchNo ?? "", slashDate(r.expiryDate), r.vvmStage ?? "",
+        r.qcStatus ?? "", qty(r.qtyExpired), r.uom ?? "", r.poNumber ?? ""];
+}
 
 export function ExpiredDrugListReport({
     run,
@@ -50,27 +57,33 @@ export function ExpiredDrugListReport({
     const loading = run !== null && !settled;
     const data = run ? (loaded?.data ?? null) : null;
     const pagination = data?.pagination ?? null;
-    const rows: string[][] = data
-        ? data.items.map((r) => [r.warehouse ?? "", r.productDesc ?? "", r.batchNo ?? "", slashDate(r.expiryDate), r.vvmStage ?? "",
-        r.qcStatus ?? "", qty(r.qtyExpired), r.uom ?? "", r.poNumber ?? ""])
-        : [];
+    const rows: string[][] = data ? data.items.map(toCells) : [];
     const firstRowNumber = pagination ? (pagination.page - 1) * pagination.perPage + 1 : 1;
     const error = settled ? (loaded?.error ?? null) : null;
 
     const [printing, setPrinting] = useState(false);
     const [pdfMessage, setPdfMessage] = useState<string | null>(null);
-    async function exportPdf(mode: "save" | "print" = "save") {
+    async function exportPdf(mode: "save" | "print" | ExportFormat = "save") {
         if (!run) return;
         setPdfMessage(null);
         if (pagination && pagination.total > PDF_MAX_ROWS) {
             setPdfMessage(
-                `This scope has ${pagination.total.toLocaleString()} rows. The PDF holds up to ${PDF_MAX_ROWS.toLocaleString()}: pick fewer warehouses or products.`
+                `This scope has ${pagination.total.toLocaleString()} rows. An export holds up to ${PDF_MAX_ROWS.toLocaleString()}: pick fewer warehouses or products.`
             );
             return;
         }
         setPrinting(true);
         try {
             const all = await fetchExpiredDrugListReportData(run.templateId, run.filters, 1, PDF_MAX_ROWS);
+            if (mode === "csv" || mode === "xlsx") {
+                downloadReportCsv<string[]>({
+                    format: mode,
+                    fileName: "expired-drug-list",
+                    rows: all.items.map(toCells),
+                    columns: HEADS.map((label, i) => ({ label, value: (cells: string[]) => cells[i] })),
+                });
+                return;
+            }
             await downloadExpiredDrugListPdf({ rows: all.items, extractedOn: all.extractedOn, mode });
         } catch (err) {
             setPdfMessage(describeApiError(err));
@@ -117,6 +130,24 @@ export function ExpiredDrugListReport({
                             ) : (
                                 "Download PDF"
                             )}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => exportPdf("csv")}
+                            disabled={printing}
+                            className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                            style={buttonStyle}
+                        >
+                            Download CSV
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => exportPdf("xlsx")}
+                            disabled={printing}
+                            className="rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                            style={buttonStyle}
+                        >
+                            Download Excel
                         </button>
                         <button
                             type="button"

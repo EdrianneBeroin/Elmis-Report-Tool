@@ -11,7 +11,7 @@ import {
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
 import { downloadReportPdf } from "./reportPdf";
-import { downloadReportCsv } from "./reportCsv";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 
 const COLUMNS: Array<{ key: keyof DispenseLine; label: string; numeric?: boolean; date?: boolean }> = [
   { key: "businessUnitName", label: "Facility Name" },
@@ -143,7 +143,7 @@ export function DispenseReport({
   }
 
   // CSV carries the same rows as the PDF: every page in scope, not just the page on screen.
-  async function exportCsv() {
+  async function exportCsv(format: ExportFormat = "csv") {
     if (!run || exporting) return;
     setExporting(true);
     try {
@@ -158,6 +158,7 @@ export function DispenseReport({
       } while (nextPage <= totalPages);
 
       downloadReportCsv<DispenseLine>({
+        format,
         fileName: "commodity-dispense",
         rows: allRows,
         columns: COLUMNS.map((col) => ({ label: col.label, value: (l) => cell(l, col) })),
@@ -203,6 +204,19 @@ export function DispenseReport({
             }}
           >
             Download CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => exportCsv("xlsx")}
+            disabled={exporting}
+            className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+            style={{
+              borderColor: "var(--series-1)",
+              color: "var(--series-1)",
+              backgroundColor: "var(--hue-teal-soft)",
+            }}
+          >
+            Download Excel
           </button>
           <button
             type="button"

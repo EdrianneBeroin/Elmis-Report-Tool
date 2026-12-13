@@ -11,7 +11,7 @@ import {
   type PtrSignatory,
 } from "@/lib/api";
 import { downloadReportPdf } from "./reportPdf";
-import { downloadReportCsv } from "./reportCsv";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 
 // Columns shared by the Download PDF and the Download CSV, so both carry the same values.
 const PTR_COLUMNS: Array<{ label: string; value: (l: PtrLine) => string; numeric?: boolean }> = [
@@ -29,8 +29,9 @@ const PTR_COLUMNS: Array<{ label: string; value: (l: PtrLine) => string; numeric
 ];
 
 // The CSV holds just the line items (it already has its own "No." column, so no extra SN).
-function exportPtrCsv(report: PtrReport) {
+function exportPtrCsv(report: PtrReport, format: ExportFormat = "csv") {
   downloadReportCsv<PtrLine>({
+    format,
     fileName: `property-transfer_${report.header.ptrNo ?? "ptr"}`,
     rows: report.lines,
     columns: PTR_COLUMNS.map(({ label, value }) => ({ label, value })),
@@ -230,6 +231,18 @@ export function PropertyTransferReport() {
             }}
           >
             Download CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => exportPtrCsv(report, "xlsx")}
+            className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+            style={{
+              borderColor: "var(--series-1)",
+              color: "var(--series-1)",
+              backgroundColor: "var(--hue-teal-soft)",
+            }}
+          >
+            Download Excel
           </button>
         </div>
       )}

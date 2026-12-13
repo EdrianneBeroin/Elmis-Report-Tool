@@ -10,7 +10,7 @@ import {
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
 import { downloadUserStatusPdf } from "./userStatusPdf";
-import { downloadReportCsv } from "./reportCsv";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 
 
 const COLUMNS: Array<{ key: keyof UserStatusLine; label: string }> = [
@@ -105,12 +105,13 @@ export function UserStatusReport({
     }
 
     
-    async function exportCsv() {
+    async function exportCsv(format: ExportFormat = "csv") {
         if (!run) return;
         setPrinting(true);
         try {
             const all = await fetchUserStatusReportData(run.templateId, run.filters, 1, 5000);
             downloadReportCsv<UserStatusLine>({
+                format,
                 fileName: "user-status",
                 rows: all.items,
                 columns: COLUMNS.map((c) => ({
@@ -160,6 +161,15 @@ export function UserStatusReport({
                         style={buttonStyle}
                     >
                         Download CSV
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => exportCsv("xlsx")}
+                        disabled={printing}
+                        className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+                        style={buttonStyle}
+                    >
+                        Download Excel
                     </button>
                     <button
                         type="button"

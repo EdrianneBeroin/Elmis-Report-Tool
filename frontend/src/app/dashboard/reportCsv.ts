@@ -3,6 +3,10 @@
 // CSV carries exactly the rows and values the user sees. Values are the already-formatted display
 // strings, matching the Download PDF.
 
+import { buildXlsx } from "./reportXlsx";
+
+export type ExportFormat = "csv" | "xlsx";
+
 export type CsvColumn<T> = {
   label: string;
   value: (row: T) => string;
@@ -34,31 +38,43 @@ export function downloadReportCsv<T>({
   columns,
   rows,
   includeSerial = true,
+  format = "csv",
 }: {
   fileName: string;
   columns: Array<CsvColumn<T>>;
   rows: T[];
   // Adds a leading "SN" column numbered 1..n, matching the SN column shown in the tables.
   includeSerial?: boolean;
+  format?: ExportFormat;
 }): void {
   const header = [...(includeSerial ? ["SN"] : []), ...columns.map((c) => c.label)];
+  const body = rows.map((row, i) => [
+    ...(includeSerial ? [String(i + 1)] : []),
+    ...columns.map((c) => c.value(row) ?? ""),
+  ]);
+  const stamp = new Date().toISOString().slice(0, 10);
 
-  const lines = [header.map(csvCell).join(",")];
-  rows.forEach((row, i) => {
-    const cells = [
-      ...(includeSerial ? [String(i + 1)] : []),
-      ...columns.map((c) => c.value(row)),
-    ];
-    lines.push(cells.map(csvCell).join(","));
-  });
+  if (format === "xlsx") {
+    const workbook = buildXlsx(fileName, header, body);
+    saveBlob(
+      new Blob([workbook], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
+      `${fileName}_${stamp}.xlsx`
+    );
+    return;
+  }
+
+  const lines = [header, ...body].map((cells) => cells.map(csvCell).join(","));
 
   // A UTF-8 BOM so Excel opens accented text and the peso sign correctly. CRLF line endings per RFC 4180.
   const csv = "﻿" + lines.join("\r\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  saveBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `${fileName}_${stamp}.csv`);
+}
+
+function saveBlob(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${fileName}_${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = name;
   document.body.appendChild(link);
   link.click();
   link.remove();

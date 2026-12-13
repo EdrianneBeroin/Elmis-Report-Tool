@@ -12,7 +12,7 @@ import {
 } from "@/lib/api";
 import { ReportPager } from "./ReportPager";
 import { downloadReportPdf } from "./reportPdf";
-import { downloadReportCsv } from "./reportCsv";
+import { downloadReportCsv, type ExportFormat } from "./reportCsv";
 
 type Column = { key: string; label: string; numeric?: boolean; date?: boolean; percent?: boolean };
 
@@ -259,7 +259,7 @@ export function TabularReport({
   }
 
   // CSV carries the same rows as the PDF: every page in scope, not just the page on screen.
-  async function exportCsv() {
+  async function exportCsv(format: ExportFormat = "csv") {
     if (!run || exporting) return;
     setExporting(true);
     try {
@@ -274,6 +274,7 @@ export function TabularReport({
       } while (nextPage <= totalPages);
 
       downloadReportCsv<TabularRow>({
+        format,
         fileName: config.fileName,
         rows: allRows,
         columns: config.columns.map((col) => ({ label: col.label, value: (r) => cell(r, col) })),
@@ -317,6 +318,15 @@ export function TabularReport({
             style={buttonStyle}
           >
             Download CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => exportCsv("xlsx")}
+            disabled={exporting}
+            className="ml-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90 transition-all border"
+            style={buttonStyle}
+          >
+            Download Excel
           </button>
           <button
             type="button"
