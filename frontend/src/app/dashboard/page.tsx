@@ -16,6 +16,7 @@ import { ReportFilterPanel } from "./ReportFilterPanel";
 import { PropertyTransferReport } from "./PropertyTransferReport";
 import { ReportList, rememberRecentReport } from "./ReportList";
 import { DashboardHome } from "./DashboardHome";
+import { copyText, readReportLink, reportLinkPath } from "./reportLink";
 import { Annex10Report, type A10Template } from "./Annex10Report";
 import { CurrentStockStatusReport } from "./CurrentStockStatusReport";
 import { NearExpiryReport } from "./NearExpiryReport";
@@ -788,6 +789,13 @@ const HOME_ID = "home";
 
 type PendingOpen = { id: string; filters: ReportFilters; run: boolean };
 
+function pendingFromLink(): PendingOpen | null {
+  if (typeof window === "undefined") return null;
+  const link = readReportLink(window.location.search);
+  const report = link ? REPORTS.find((r) => r.kind === link.kind) : undefined;
+  return link && report ? { id: report.id, filters: link.filters, run: link.run } : null;
+}
+
 export default function Dashboard() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
@@ -795,7 +803,8 @@ export default function Dashboard() {
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [sessionAttempt, setSessionAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState<string>(HOME_ID);
-  const [pendingOpen, setPendingOpen] = useState<PendingOpen | null>(null);
+  const [pendingOpen, setPendingOpen] = useState<PendingOpen | null>(pendingFromLink);
+  const [linkMessage, setLinkMessage] = useState<string | null>(null);
   const [reportFilters, setReportFilters] = useState<ReportFilters>({});
 
   const [a10Page, setA10Page] = useState(1);
@@ -893,7 +902,8 @@ export default function Dashboard() {
 
 
       if (result.status === "unauthenticated") {
-        router.replace("/login");
+        const { pathname, search } = window.location;
+        router.replace(search ? `/login?next=${encodeURIComponent(pathname + search)}` : "/login");
         return;
       }
       if (result.status === "unreachable") {
@@ -901,6 +911,9 @@ export default function Dashboard() {
         setLoading(false);
         return;
       }
+      const linked = pendingFromLink();
+      if (linked) rememberRecentReport(linked.id);
+      if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
       setUser(result.user);
       setSessionError(null);
       setLoading(false);
@@ -1038,6 +1051,7 @@ export default function Dashboard() {
     setExpiredDrugListRun(null);
     setExpiredDrugListPage(1);
     setExpiredDrugListTemplateName("--None--");
+    setLinkMessage(null);
   }
 
   if (selectedId !== stockStatusResetKey) {
@@ -1474,6 +1488,16 @@ export default function Dashboard() {
     setPendingOpen({ id: report.id, filters: {}, run: true });
   }
 
+  async function handleCopyLink() {
+    if (!selectedReport) return;
+    const url = window.location.origin + reportLinkPath(selectedReport.kind, reportFilters, selectedReport.kind !== "ptr");
+    const copied = await copyText(url);
+    const templateNote =
+      (activeTemplateId ?? 0) > 0 ? " Saved templates are not included, only the filters picked below." : "";
+    setLinkMessage(copied ? `Link copied.${templateNote}` : `Copy this link: ${url}`);
+    if (copied) setTimeout(() => setLinkMessage((m) => (m?.startsWith("Link copied") ? null : m)), 6000);
+  }
+
   if (pendingOpen && user) {
     if (selectedId !== pendingOpen.id) {
       setSelectedId(pendingOpen.id);
@@ -1609,6 +1633,24 @@ export default function Dashboard() {
                   </h2>
                 </div>
                 <div className="print:hidden flex items-center gap-2 flex-wrap justify-end">
+                  <button
+                    type="button"
+                    onClick={handleCopyLink}
+                    title="Copy a link that opens this report with the filters picked below"
+                    className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:opacity-90 transition-all"
+                    style={{
+                      borderColor: "var(--border-hairline)",
+                      backgroundColor: "var(--surface-page)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    Copy link
+                  </button>
+                  {linkMessage && (
+                    <span className="text-[11px] max-w-[320px] break-all select-all" style={{ color: "var(--text-muted)" }}>
+                      {linkMessage}
+                    </span>
+                  )}
                   {selectedReport.kind === "a10" && (
                     <>
                       <select

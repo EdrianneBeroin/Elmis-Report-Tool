@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ApiValidationError, describeApiError, login } from "@/lib/api";
+import { safeNextPath } from "../dashboard/reportLink";
 
 const REMEMBERED_EMAIL_KEY = "elmis.rememberedEmail";
 
@@ -59,7 +60,7 @@ export default function LoginPage() {
       await login(email, password);
 
       writeRememberedEmail(remember ? email : null);
-      router.push("/dashboard");
+      router.push(safeNextPath(window.location.search) ?? "/dashboard");
     } catch (err) {
       if (err instanceof ApiValidationError) {
         setError(err.errors.email?.[0] ?? "Invalid email or password.");
