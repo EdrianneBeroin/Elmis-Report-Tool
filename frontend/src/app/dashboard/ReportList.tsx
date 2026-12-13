@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 
 export type ReportListItem = {
   id: string;
@@ -44,9 +44,12 @@ const REPORT_GROUPS: Array<{ name: string; kinds: string[] }> = [
 ];
 const OTHER_GROUP = "Other";
 const PINNED_GROUP = "Pinned";
+const RECENT_GROUP = "Recent";
 
 const PINNED_KEY = "elmis.reportList.pinned";
 const COLLAPSED_KEY = "elmis.reportList.collapsed";
+const RECENT_KEY = "elmis.reportList.recent";
+const RECENT_LIMIT = 5;
 
 // Browser storage can be missing or blocked (private window, cleared site data); the list still works without it.
 function readStoredList(key: string): string[] {
@@ -71,6 +74,36 @@ function groupNameFor(kind: string): string {
   return REPORT_GROUPS.find((g) => g.kinds.includes(kind))?.name ?? OTHER_GROUP;
 }
 
+let recentSnapshot: string | null = null;
+const recentListeners = new Set<() => void>();
+
+function readRecentSnapshot(): string {
+  if (recentSnapshot === null) recentSnapshot = JSON.stringify(readStoredList(RECENT_KEY));
+  return recentSnapshot;
+}
+
+function subscribeRecent(listener: () => void): () => void {
+  recentListeners.add(listener);
+  return () => recentListeners.delete(listener);
+}
+
+function emptyRecent(): string {
+  return "[]";
+}
+
+export function rememberRecentReport(id: string) {
+  const current: string[] = JSON.parse(readRecentSnapshot());
+  const next = [id, ...current.filter((r) => r !== id)].slice(0, RECENT_LIMIT);
+  recentSnapshot = JSON.stringify(next);
+  writeStoredList(RECENT_KEY, next);
+  recentListeners.forEach((listener) => listener());
+}
+
+export function useRecentReportIds(): string[] {
+  const snapshot = useSyncExternalStore(subscribeRecent, readRecentSnapshot, emptyRecent);
+  return useMemo(() => JSON.parse(snapshot) as string[], [snapshot]);
+}
+
 export function ReportList({
   reports,
   selectedId,
@@ -83,6 +116,7 @@ export function ReportList({
   hueFor: (kind: string) => { base: string; soft: string };
 }) {
   const [search, setSearch] = useState("");
+  const recent = useRecentReportIds();
   // The dashboard shows its loading screen until the session check finishes, so this list only
   // mounts in the browser and can read storage up front.
   const [pinned, setPinned] = useState<string[]>(() => readStoredList(PINNED_KEY));
@@ -121,12 +155,18 @@ export function ReportList({
       .filter((r): r is ReportListItem => r !== undefined);
     if (pinnedItems.length > 0) result.push({ name: PINNED_GROUP, items: pinnedItems });
 
+    const recentItems = recent
+      .filter((id) => !pinned.includes(id))
+      .map((id) => matches.find((r) => r.id === id))
+      .filter((r): r is ReportListItem => r !== undefined);
+    if (recentItems.length > 0) result.push({ name: RECENT_GROUP, items: recentItems });
+
     for (const name of [...REPORT_GROUPS.map((g) => g.name), OTHER_GROUP]) {
       const items = matches.filter((r) => groupNameFor(r.kind) === name);
       if (items.length > 0) result.push({ name, items });
     }
     return result;
-  }, [reports, query, pinned]);
+  }, [reports, query, pinned, recent]);
 
   const matchCount = useMemo(() => {
     const ids = new Set<string>();

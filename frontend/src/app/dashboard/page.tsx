@@ -14,7 +14,7 @@ import {
 } from "@/lib/api";
 import { ReportFilterPanel } from "./ReportFilterPanel";
 import { PropertyTransferReport } from "./PropertyTransferReport";
-import { ReportList } from "./ReportList";
+import { ReportList, rememberRecentReport } from "./ReportList";
 import { Annex10Report, type A10Template } from "./Annex10Report";
 import { CurrentStockStatusReport } from "./CurrentStockStatusReport";
 import { NearExpiryReport } from "./NearExpiryReport";
@@ -1251,6 +1251,11 @@ export default function Dashboard() {
     remoteNearExpiryTemplateId,
   ]);
 
+  function selectReport(id: string) {
+    rememberRecentReport(id);
+    setSelectedId(id);
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "var(--surface-app)" }}>
@@ -1337,7 +1342,7 @@ export default function Dashboard() {
           <ReportList
             reports={REPORTS}
             selectedId={selectedId}
-            onSelect={setSelectedId}
+            onSelect={selectReport}
             hueFor={hueFor}
           />
         </aside>
