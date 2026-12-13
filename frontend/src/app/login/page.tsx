@@ -1,4 +1,5 @@
 "use client";
+import { DOH_SEAL_SRC } from "@/lib/assets";
 
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Image from "next/image";
@@ -109,7 +110,7 @@ export default function LoginPage() {
           <div className="relative flex items-center gap-4">
             <div className="w-44 h-44 rounded-full bg-white shrink-0 flex items-center justify-center p-2.5 shadow-lg overflow-hidden">
               <Image
-                src="/images/doh-seal.png"
+                src={DOH_SEAL_SRC}
                 alt="Department of Health seal"
                 width={176}
                 height={176}

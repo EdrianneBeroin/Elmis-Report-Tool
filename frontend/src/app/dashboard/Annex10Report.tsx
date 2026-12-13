@@ -1,4 +1,5 @@
 "use client";
+import { DOH_SEAL_SRC } from "@/lib/assets";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { NoRecordsDialog } from "./NoRecordsDialog";
@@ -284,7 +285,7 @@ async function downloadA10Pdf(
   const pageWidth = doc.internal.pageSize.getWidth();
 
   try {
-    const sealDataUrl = await loadImageAsSmallDataUrl("/images/doh-seal.png", 200);
+    const sealDataUrl = await loadImageAsSmallDataUrl(DOH_SEAL_SRC, 200);
     doc.addImage(sealDataUrl, "PNG", pageWidth / 2 - 10, 8, 20, 20);
   } catch {
 
@@ -400,7 +401,7 @@ function A10PrintSheet({
       <div className="flex flex-col items-center gap-1 mt-1">
 
         {/* eslint-disable-next-line @next/next/no-img-element -- next/image's lazy loading doesn't fire reliably under print media */}
-        <img src="/images/doh-seal.png" alt="Department of Health seal" width={64} height={64} />
+        <img src={DOH_SEAL_SRC} alt="Department of Health seal" width={64} height={64} />
         <p className="text-sm font-bold">Monthly Inventory</p>
         <p className="text-[10px]">
           From: {template.dateFrom} To: {template.dateTo}

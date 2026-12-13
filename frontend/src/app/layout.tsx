@@ -1,3 +1,4 @@
+import { DOH_SEAL_SRC } from "@/lib/assets";
 import type { Metadata } from "next";
 import { Instrument_Sans } from "next/font/google";
 import "./globals.css";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   title: "ELMIS",
   description: "Electronic Logistics Management Information System",
   icons: {
-    icon: "/images/doh-seal.png",
+    icon: DOH_SEAL_SRC,
   },
 };
 

@@ -1,3 +1,4 @@
+import { DOH_SEAL_SRC } from "@/lib/assets";
 
 
 export type PdfColumn<T> = {
@@ -14,7 +15,7 @@ export type PdfGroup<T> = {
 
 async function loadSeal(maxSize: number): Promise<string | null> {
   try {
-    const response = await fetch("/images/doh-seal.png");
+    const response = await fetch(DOH_SEAL_SRC);
     const blob = await response.blob();
     const bitmap = await createImageBitmap(blob);
     const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));

@@ -17,6 +17,15 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+
+        // Behind the Google Cloud load balancer on elmis.doh.gov.ph: TLS ends at the load balancer, which
+        // forwards to IIS over HTTP with X-Forwarded-For/-Proto. Trust those headers only from Google's
+        // load-balancer proxy ranges (set TRUSTED_PROXIES), never from everyone, so a client that reaches
+        // IIS directly cannot fake its IP or scheme. Empty = trust no proxy (local development).
+        $proxies = array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', ''))));
+        if ($proxies !== []) {
+            $middleware->trustProxies(at: $proxies);
+        }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
