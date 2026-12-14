@@ -1,3 +1,4 @@
+import { DOH_SEAL_SRC } from "@/lib/assets";
 import type { StockCardLine } from "@/lib/api";
 
 type Col = { label: string; w: number; align?: "right" | "center"; value: (r: StockCardLine) => string };
@@ -26,7 +27,7 @@ export function slashDate(iso: string | null): string {
 
 async function loadSeal(maxSize: number): Promise<string | null> {
     try {
-        const response = await fetch("/images/doh-seal.png");
+        const response = await fetch(DOH_SEAL_SRC);
         const bitmap = await createImageBitmap(await response.blob());
         const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
         const canvas = document.createElement("canvas");
