@@ -105,7 +105,7 @@ class DisposeDetailReportController extends Controller
             $sdpIds = $scope['sdpIds'];
         }
 
-        // v3 requires at least one organization level or warehouse for this form.
+        // v2 requires at least one organization level or warehouse for this form.
         $hasScope = static fn () => $warehouseIds !== null || $provinceIds !== null
             || $districtIds !== null || $llgIds !== null || $sdpIds !== null;
 

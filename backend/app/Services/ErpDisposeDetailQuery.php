@@ -6,11 +6,11 @@ use Illuminate\Support\Facades\DB;
 use PDO;
 
 /**
- * Port of [reports].[CommodityDisposeDetail] (v3 form 6280).
+ * Port of [reports].[CommodityDisposeDetail] (v2 form 6280).
  *
  * Online disposals come from QuarantineHeader/QuarantineDetail, limited to posted documents of the
  * signed-in organization, posted in the date range, into quarantine warehouses. Mobile/offline
- * disposals come from [schedule].[StockQuarantineDetailReportMobileOffline]; as in v3, that part has
+ * disposals come from [schedule].[StockQuarantineDetailReportMobileOffline]; as in v2, that part has
  * no date or organization filter, only the product/warehouse/region filters applied on the outer query.
  *
  * Unlike the procedure, #SerialBatchTran and #TempSourceDocList are staged only for the disposal

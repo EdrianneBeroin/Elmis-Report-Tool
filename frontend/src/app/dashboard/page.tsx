@@ -1282,7 +1282,7 @@ export default function Dashboard() {
   function generate(filters: ReportFilters) {
     if (!selectedReport) return;
     const hasScope =
-      // the fiscal year counts as the filter, as in v3
+      // the fiscal year counts as the filter, as in v2
       forFiscalYearOnly_list.includes(selectedReport.kind) ||
       (activeTemplateId ?? 0) > 0 ||
       (user?.warehouse_id ?? null) !== null ||

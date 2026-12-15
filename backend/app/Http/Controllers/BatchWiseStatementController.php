@@ -108,7 +108,7 @@ class BatchWiseStatementController extends Controller
             $templatePeriodId = $scope['periodId'];
         }
 
-        // As in v3, the fiscal year is the only required filter. With no warehouse, product or
+        // As in v2, the fiscal year is the only required filter. With no warehouse, product or
         // region chosen, the report covers the whole organization.
 
         $warehouseIds = ErpReportAccess::limitWarehouses($user, $warehouseIds);

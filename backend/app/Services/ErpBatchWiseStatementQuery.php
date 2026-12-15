@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use PDO;
 
 /**
- * Port of [reports].[BatchWiseStatement] (v3 form 6302), Philippines branch.
+ * Port of [reports].[BatchWiseStatement] (v2 form 6302), Philippines branch.
  *
  * The report covers one fiscal period (admin.FinancialPeriod). It returns:
  *  - a "B/F Balance" line per product, warehouse, batch and source document, worked out live from
