@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Http\Middleware\EnsureErpAccountActive;
 use App\Services\ErpAuthenticator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,6 +28,12 @@ class AuthController extends Controller
             ]);
         }
 
+        if ($erpUser['account_problem'] !== null) {
+            throw ValidationException::withMessages([
+                'email' => $erpUser['account_problem'],
+            ]);
+        }
+
         $user = User::firstOrNew([
             'tenant_id' => $erpUser['tenant_id'],
             'erp_user_id' => $erpUser['user_id'],
@@ -45,6 +52,7 @@ class AuthController extends Controller
             'role_id' => $erpUser['role_id'],
             'role' => $erpUser['role'],
         ]);
+        $request->session()->put(EnsureErpAccountActive::CHECKED_AT, time());
         $request->session()->regenerate();
 
         return response()->json([

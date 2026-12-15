@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureErpAccountActive;
 use App\Support\DatabaseFailure;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+        $middleware->alias([
+            'erp.active' => EnsureErpAccountActive::class,
+        ]);
 
         // Behind the Google Cloud load balancer on elmis.doh.gov.ph: TLS ends at the load balancer, which
         // forwards to IIS over HTTP with X-Forwarded-For/-Proto. Trust those headers only from Google's
