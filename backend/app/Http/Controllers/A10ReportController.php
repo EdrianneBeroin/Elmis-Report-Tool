@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\ErpCurrentPeriodResolver;
+use App\Services\ErpReportAccess;
 use App\Services\ErpReportService;
 use App\Services\ErpReportTemplateDirectory;
 use App\Services\ErpReportTemplateResolver;
@@ -157,6 +158,8 @@ class A10ReportController extends Controller
             && $user->warehouse_id !== null) {
             $warehouseIds = (string) $user->warehouse_id;
         }
+
+        $warehouseIds = ErpReportAccess::limitWarehouses($user, $warehouseIds);
 
         $page = (int) ($validated['page'] ?? 1);
         $perPage = (int) ($validated['per_page'] ?? self::DEFAULT_PER_PAGE);

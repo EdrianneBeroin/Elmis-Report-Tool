@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\ErpPropertyTransferReport;
+use App\Services\ErpReportAccess;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -19,6 +20,7 @@ class PropertyTransferReportController extends Controller
                 'documents' => ErpPropertyTransferReport::search(
                     (int) config('erp.tenant_id'),
                     (int) $request->user()->org_id,
+                    self::accessUserId($request),
                     $validated['q'] ?? null,
                 ),
             ]);
@@ -41,6 +43,7 @@ class PropertyTransferReportController extends Controller
             $report = ErpPropertyTransferReport::forDocument(
                 (int) config('erp.tenant_id'),
                 (int) $request->user()->org_id,
+                self::accessUserId($request),
                 $docId,
             );
         } catch (Throwable $e) {
@@ -56,5 +59,10 @@ class PropertyTransferReportController extends Controller
         }
 
         return response()->json($report);
+    }
+
+    private static function accessUserId(Request $request): ?int
+    {
+        return ErpReportAccess::enabled() ? (int) $request->user()->erp_user_id : null;
     }
 }

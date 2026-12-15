@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\ErpDisposeDetailQuery;
+use App\Services\ErpReportAccess;
 use App\Services\ErpReportTemplateDirectory;
 use App\Services\ErpReportTemplateResolver;
 use Illuminate\Http\Request;
@@ -120,6 +121,8 @@ class DisposeDetailReportController extends Controller
 
         $fromDate = $validated['from_date'] ?? date('Y-m-01');
         $toDate = $validated['to_date'] ?? date('Y-m-d');
+
+        $warehouseIds = ErpReportAccess::limitWarehouses($user, $warehouseIds);
 
         $page = (int) ($validated['page'] ?? 1);
         $perPage = (int) ($validated['per_page'] ?? self::DEFAULT_PER_PAGE);

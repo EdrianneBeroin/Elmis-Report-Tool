@@ -113,13 +113,58 @@ class ErpReportAccess
         return self::TEMPLATE_REPORTS[$templateKey] ?? null;
     }
 
+    public static function accessibleWarehouses(User $user): array
+    {
+        $tenantId = (int) config('erp.tenant_id');
+        $erpUserId = (int) $user->erp_user_id;
+
+        return Cache::remember(self::warehousesKey($erpUserId), self::CACHE_SECONDS, fn () => array_map(
+            static fn ($r) => (string) $r->WarehouseId,
+            DB::connection('sqlsrv_report')->select(
+                'SELECT DISTINCT [WarehouseId] FROM [admin].[ReportAccessibleWarehouse] WITH(NOLOCK)
+                 WHERE [TenantId] = ? AND [UserId] = ? AND [ReportEnabled] = 1',
+                [$tenantId, $erpUserId],
+            ),
+        ));
+    }
+
+    public static function limitWarehouses(User $user, ?string $warehouseIds): ?string
+    {
+        if (! self::enabled()) {
+            return $warehouseIds;
+        }
+
+        $accessible = self::accessibleWarehouses($user);
+        if ($accessible === []) {
+            abort(403, 'Your account has no warehouses enabled for reports in eLMIS.');
+        }
+
+        if ($warehouseIds === null) {
+            return implode(',', $accessible);
+        }
+
+        $picked = array_filter(array_map('trim', explode(',', $warehouseIds)), static fn ($id) => $id !== '');
+        $kept = array_values(array_intersect($picked, $accessible));
+        if ($kept === []) {
+            abort(403, 'Your account does not have report access to the selected warehouse.');
+        }
+
+        return implode(',', $kept);
+    }
+
     public static function forget(int $erpUserId): void
     {
         Cache::forget(self::reportsKey($erpUserId));
+        Cache::forget(self::warehousesKey($erpUserId));
     }
 
     private static function reportsKey(int $erpUserId): string
     {
         return 'erp.report_access.reports.'.config('erp.tenant_id').'.'.$erpUserId;
+    }
+
+    private static function warehousesKey(int $erpUserId): string
+    {
+        return 'erp.report_access.warehouses.'.config('erp.tenant_id').'.'.$erpUserId;
     }
 }

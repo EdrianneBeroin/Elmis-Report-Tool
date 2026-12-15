@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\ErpNearExpiryQuery;
+use App\Services\ErpReportAccess;
 use App\Services\ErpReportTemplateDirectory;
 use App\Services\ErpReportTemplateResolver;
 use Illuminate\Http\Request;
@@ -76,6 +77,8 @@ class NearExpiryReportController extends Controller
             && $user->warehouse_id !== null) {
             $warehouseIds = (string) $user->warehouse_id;
         }
+
+        $warehouseIds = ErpReportAccess::limitWarehouses($user, $warehouseIds);
 
         $page = (int) ($validated['page'] ?? 1);
         $perPage = (int) ($validated['per_page'] ?? self::DEFAULT_PER_PAGE);

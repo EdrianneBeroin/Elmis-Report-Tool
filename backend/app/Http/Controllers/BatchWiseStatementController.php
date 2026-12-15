@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\ErpBatchWiseStatementQuery;
+use App\Services\ErpReportAccess;
 use App\Services\ErpReportTemplateDirectory;
 use App\Services\ErpReportTemplateResolver;
 use Illuminate\Http\Request;
@@ -109,6 +110,8 @@ class BatchWiseStatementController extends Controller
 
         // As in v3, the fiscal year is the only required filter. With no warehouse, product or
         // region chosen, the report covers the whole organization.
+
+        $warehouseIds = ErpReportAccess::limitWarehouses($user, $warehouseIds);
 
         $page = (int) ($validated['page'] ?? 1);
         $perPage = (int) ($validated['per_page'] ?? self::DEFAULT_PER_PAGE);

@@ -11,12 +11,21 @@ class ErpPropertyTransferReport
 
     private const PTR_ACTION_ID = 1;
 
-    public static function search(int $tenantId, int $orgId, ?string $search, int $limit = 50): array
+    private const ACCESS_FILTER = ' AND EXISTS (SELECT 1 FROM [common].[TransactionDetail] D WITH(NOLOCK)
+             INNER JOIN [admin].[ReportAccessibleWarehouse] RAW WITH(NOLOCK)
+                 ON RAW.TenantId = D.TenantId AND RAW.WarehouseId = D.WarehouseId AND RAW.UserId = ? AND RAW.ReportEnabled = 1
+             WHERE D.TenantId = H.TenantId AND D.DocId = H.DocId)';
+
+    public static function search(int $tenantId, int $orgId, ?int $accessUserId, ?string $search, int $limit = 50): array
     {
         $bindings = [$tenantId, $orgId, self::COMMODITY_ISSUE_DOC_TYPE];
         $filter = '';
+        if ($accessUserId !== null) {
+            $filter .= self::ACCESS_FILTER;
+            $bindings[] = $accessUserId;
+        }
         if ($search !== null && $search !== '') {
-            $filter = ' AND H.DocNo LIKE ?';
+            $filter .= ' AND H.DocNo LIKE ?';
             $bindings[] = '%'.str_replace(['[', '%', '_'], ['[[]', '[%]', '[_]'], $search).'%';
         }
 
@@ -37,12 +46,19 @@ class ErpPropertyTransferReport
         ], $rows);
     }
 
-    public static function forDocument(int $tenantId, int $orgId, string $docId): ?array
+    public static function forDocument(int $tenantId, int $orgId, ?int $accessUserId, string $docId): ?array
     {
+        $bindings = [$tenantId, $orgId, self::COMMODITY_ISSUE_DOC_TYPE, $docId];
+        $filter = '';
+        if ($accessUserId !== null) {
+            $filter = self::ACCESS_FILTER;
+            $bindings[] = $accessUserId;
+        }
+
         $owner = DB::connection('sqlsrv')->selectOne(
-            'SELECT DocId FROM [common].[TransactionHeader] WITH(NOLOCK)
-             WHERE TenantId = ? AND OrgId = ? AND DocType = ? AND DocId = ?',
-            [$tenantId, $orgId, self::COMMODITY_ISSUE_DOC_TYPE, $docId],
+            "SELECT H.DocId FROM [common].[TransactionHeader] H WITH(NOLOCK)
+             WHERE H.TenantId = ? AND H.OrgId = ? AND H.DocType = ? AND H.DocId = ?{$filter}",
+            $bindings,
         );
 
         if (! $owner) {
