@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   describeApiError,
   fetchExpiredDrugListReportData,
@@ -79,12 +79,12 @@ function cacheKey(userId: number): string {
   return `elmis.overview.${userId}`;
 }
 
-function readCache(userId: number): CachedOverview | null {
+function readCache(userId: number, keys: TileKey[]): CachedOverview | null {
   if (typeof window === "undefined") return null;
   try {
     const parsed = JSON.parse(window.sessionStorage.getItem(cacheKey(userId)) ?? "null") as CachedOverview | null;
     if (!parsed || typeof parsed.savedAt !== "number" || Date.now() - parsed.savedAt > CACHE_TTL_MS) return null;
-    if (!TILES.every((t) => typeof parsed.values?.[t.key]?.count === "number")) return null;
+    if (!keys.every((key) => typeof parsed.values?.[key]?.count === "number")) return null;
     return parsed;
   } catch {
     return null;
@@ -117,11 +117,12 @@ export function DashboardHome({
   onSelect: (id: string) => void;
 }) {
   const hasWarehouse = user.warehouse_id != null && user.warehouse_id !== "";
-  const [cached] = useState(() => readCache(user.id));
+  const tiles = useMemo(() => TILES.filter((t) => reports.some((r) => r.kind === t.kind)), [reports]);
+  const [cached] = useState(() => readCache(user.id, tiles.map((t) => t.key)));
   const [round, setRound] = useState(cached ? 0 : 1);
   const [results, setResults] = useState<Partial<Record<TileKey, TileResult>>>(() =>
     cached
-      ? Object.fromEntries(TILES.map((t) => [t.key, { round: 0, value: cached.values[t.key] }]))
+      ? Object.fromEntries(tiles.map((t) => [t.key, { round: 0, value: cached.values[t.key] }]))
       : {}
   );
   const [updatedAt, setUpdatedAt] = useState<number | null>(cached?.savedAt ?? null);
@@ -131,11 +132,11 @@ export function DashboardHome({
     .filter((r): r is { id: string; kind: string; title: string } => r !== undefined);
 
   useEffect(() => {
-    if (round === 0 || !hasWarehouse) return;
+    if (round === 0 || !hasWarehouse || tiles.length === 0) return;
     let cancelled = false;
     const collected: Partial<Record<TileKey, TileValue>> = {};
-    let remaining = TILES.length;
-    for (const tile of TILES) {
+    let remaining = tiles.length;
+    for (const tile of tiles) {
       tile
         .load()
         .then((value) => {
@@ -153,7 +154,7 @@ export function DashboardHome({
           if (remaining > 0) return;
           const now = Date.now();
           setUpdatedAt(now);
-          if (TILES.every((t) => collected[t.key])) {
+          if (tiles.every((t) => collected[t.key])) {
             writeCache(user.id, { savedAt: now, values: collected as Record<TileKey, TileValue> });
           }
         });
@@ -161,9 +162,9 @@ export function DashboardHome({
     return () => {
       cancelled = true;
     };
-  }, [round, hasWarehouse, user.id]);
+  }, [round, hasWarehouse, user.id, tiles]);
 
-  const refreshing = round !== 0 && TILES.some((t) => results[t.key]?.round !== round);
+  const refreshing = round !== 0 && tiles.some((t) => results[t.key]?.round !== round);
   const today = new Date().toLocaleDateString(undefined, {
     weekday: "long",
     month: "long",
@@ -185,7 +186,7 @@ export function DashboardHome({
             {today}
           </p>
         </div>
-        {hasWarehouse && (
+        {hasWarehouse && tiles.length > 0 && (
           <div className="flex items-center gap-3 text-[11px]" style={{ color: "var(--text-muted)" }}>
             {refreshing ? <span>Updating…</span> : updatedAt !== null && <span>Updated {clockTime(updatedAt)}</span>}
             <button
@@ -201,10 +202,10 @@ export function DashboardHome({
         )}
       </div>
 
-      {hasWarehouse ? (
+      {tiles.length === 0 ? null : hasWarehouse ? (
         <div className="flex flex-col gap-2">
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            {TILES.map((tile) => {
+            {tiles.map((tile) => {
               const result = results[tile.key];
               const loading = round !== 0 && result?.round !== round;
               const value = result?.value;

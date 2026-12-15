@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Http\Middleware\EnsureErpAccountActive;
 use App\Services\ErpAuthenticator;
+use App\Services\ErpReportAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -32,6 +33,16 @@ class AuthController extends Controller
             throw ValidationException::withMessages([
                 'email' => $erpUser['account_problem'],
             ]);
+        }
+
+        if (ErpReportAccess::enabled()) {
+            ErpReportAccess::forget((int) $erpUser['user_id']);
+            $orgId = $erpUser['org_id'] === null ? null : (int) $erpUser['org_id'];
+            if (ErpReportAccess::allowedReports((int) $erpUser['user_id'], $orgId) === []) {
+                throw ValidationException::withMessages([
+                    'email' => 'Your account does not have access to any reports. Ask your eLMIS administrator to grant report permissions.',
+                ]);
+            }
         }
 
         $user = User::firstOrNew([
@@ -85,6 +96,7 @@ class AuthController extends Controller
             'email' => $user->email,
             'org_id' => $user->org_id,
             'warehouse_id' => $user->warehouse_id === null ? null : (string) $user->warehouse_id,
+            'allowed_reports' => ErpReportAccess::enabled() ? ErpReportAccess::allowedReportsFor($user) : null,
             ...$request->session()->get('erp_profile', []),
         ];
     }

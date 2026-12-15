@@ -912,7 +912,10 @@ export default function Dashboard() {
         return;
       }
       const linked = pendingFromLink();
-      if (linked) rememberRecentReport(linked.id);
+      const allowed = result.user.allowed_reports;
+      const linkedKind = linked ? REPORTS.find((r) => r.id === linked.id)?.kind : undefined;
+      if (linked && allowed && (!linkedKind || !allowed.includes(linkedKind))) setPendingOpen(null);
+      else if (linked) rememberRecentReport(linked.id);
       if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
       setUser(result.user);
       setSessionError(null);
@@ -940,9 +943,14 @@ export default function Dashboard() {
     router.push("/login");
   }
 
+  const visibleReports = useMemo(() => {
+    const allowed = user?.allowed_reports;
+    return allowed ? REPORTS.filter((report) => allowed.includes(report.kind)) : REPORTS;
+  }, [user]);
+
   const selectedReport = useMemo(
-    () => REPORTS.find((report) => report.id === selectedId) ?? null,
-    [selectedId]
+    () => visibleReports.find((report) => report.id === selectedId) ?? null,
+    [selectedId, visibleReports]
   );
 
   async function handleSaveTemplate() {
@@ -1482,7 +1490,7 @@ export default function Dashboard() {
   }
 
   function openReportKind(kind: string) {
-    const report = REPORTS.find((r) => r.kind === kind);
+    const report = visibleReports.find((r) => r.kind === kind);
     if (!report) return;
     rememberRecentReport(report.id);
     setPendingOpen({ id: report.id, filters: {}, run: true });
@@ -1592,7 +1600,7 @@ export default function Dashboard() {
           style={{ backgroundColor: "var(--surface-1)", borderColor: "var(--border-hairline)" }}
         >
           <ReportList
-            reports={REPORTS}
+            reports={visibleReports}
             selectedId={selectedId}
             onSelect={selectReport}
             homeSelected={selectedId === HOME_ID}
@@ -1609,7 +1617,7 @@ export default function Dashboard() {
             user && (
               <DashboardHome
                 user={user}
-                reports={REPORTS}
+                reports={visibleReports}
                 hueFor={hueFor}
                 onOpenKind={openReportKind}
                 onSelect={selectReport}

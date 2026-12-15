@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureErpAccountActive;
+use App\Http\Middleware\EnsureReportAccess;
 use App\Support\DatabaseFailure;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
         $middleware->alias([
             'erp.active' => EnsureErpAccountActive::class,
+            'report.access' => EnsureReportAccess::class,
         ]);
 
         // Behind the Google Cloud load balancer on elmis.doh.gov.ph: TLS ends at the load balancer, which

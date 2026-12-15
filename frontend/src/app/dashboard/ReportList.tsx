@@ -223,7 +223,7 @@ export function ReportList({
           )}
         </div>
         <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-          {query ? `${matchCount} of ${reports.length} reports` : `${reports.length} reports`} · ☆ to pin a report to the top
+          {query ? `${matchCount} of ${reports.length}` : reports.length} {reports.length === 1 ? "report" : "reports"} · ☆ to pin a report to the top
         </p>
       </div>
 

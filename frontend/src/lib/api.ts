@@ -52,6 +52,7 @@ export function describeApiError(error: unknown): string {
     return "Your session has expired. Please sign in again.";
   }
   if (error instanceof ApiServerError) {
+    if (error.status === 403) return error.message;
     return error.status === 503
       ? "The reporting database is unavailable right now. Please retry shortly."
       : `The server returned an error (${error.status}). Please retry.`;
@@ -155,6 +156,7 @@ export type User = {
   warehouse_id?: string | null;
   role_id?: number;
   role?: string;
+  allowed_reports?: string[] | null;
 };
 
 export async function login(email: string, password: string): Promise<User> {
