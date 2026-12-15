@@ -45,7 +45,7 @@ Route::middleware(['auth:sanctum', 'erp.active'])->group(function () {
     Route::get('/reports/filters/organizations', [ReportFilterOptionsController::class, 'organizations'])->middleware('report.access:any');
     Route::get('/reports/{reportKey}/templates', [ReportTemplateController::class, 'index'])->middleware('report.access:template');
     Route::post('/reports/{reportKey}/templates', [ReportTemplateController::class, 'store'])->middleware('report.access:template');
-    Route::get('/reports/a10-monthly-inventory/data', [A10ReportController::class, 'show']);
+    Route::get('/reports/a10-monthly-inventory/data', [A10ReportController::class, 'show'])->middleware('report.access:a10');
     Route::get('/reports/current-stock-status/data', [CurrentStockStatusController::class, 'show'])->middleware('report.access:stock-status');
     Route::get('/reports/near-expiry/data', [NearExpiryReportController::class, 'show'])->middleware('report.access:near-expiry');
     Route::get('/reports/stock-detail/data', [StockDetailReportController::class, 'show'])->middleware('report.access:stock-detail');
