@@ -128,8 +128,17 @@ export function CommodityIssueReport({
     };
 
     // Group header rows (product group, then "[code] description") wherever they change, like the print.
-    let lastGroup: string | null | undefined;
-    let lastProduct: string | null | undefined;
+    //let lastGroup: string | null | undefined;
+    //let lastProduct: string | null | undefined;
+
+    const groupKeyOf = (line: (typeof rows)[number]) => `${line.warehouseName}|${line.productGroup}`;
+    const productKeyOf = (line: (typeof rows)[number]) => `${line.warehouseName}|${line.productCode}|${line.productDesc}`;
+    const headers = rows.map((line, i) => {
+            const prev = i > 0 ? rows[i - 1] : null;
+            const showGroup = prev === null || groupKeyOf(prev) !== groupKeyOf(line);
+            const showProduct = showGroup || prev === null || productKeyOf(prev) !== productKeyOf(line);
+            return { showGroup, showProduct };
+        });
 
     return (
         <>
@@ -224,12 +233,7 @@ export function CommodityIssueReport({
                             </tr>
                         )}
                         {rows.map((line, i) => {
-                            const productKey = `${line.warehouseName}|${line.productCode}|${line.productDesc}`;
-                            const groupKey = `${line.warehouseName}|${line.productGroup}`;
-                            const showGroup = groupKey !== lastGroup;
-                            const showProduct = showGroup || productKey !== lastProduct;
-                            lastGroup = groupKey;
-                            lastProduct = productKey;
+                            const { showGroup, showProduct } = headers[i];
                             return (
                                 <Fragment key={`${line.issueNo}-${i}`}>
                                     {showGroup && (

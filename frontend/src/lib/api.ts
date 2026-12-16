@@ -832,8 +832,7 @@ export async function fetchWarehouseDetailsReportData(
 
 export type UserStatusLine = {
     userId: string | null; userName: string | null; title: string | null; fullName: string | null; displayName: string | null;
-    email: string | null; phoneNo: string | null; employeeFullName: string | null; employeeEmail: string | null;
-    employeeContactNo: string | null; gender: string | null; joinedDate: string | null; designation: string | null;
+    employeeFullName: string | null; joinedDate: string | null; designation: string | null;
     warehouseName: string | null; province: string | null; district: string | null; llg: string | null;
     sdp: string | null; orgName: string | null; userLevel: string | null; userRole: string | null;
     userStatus: string | null; activity: string | null; lastActiveDate: string | null; createdDate: string | null;

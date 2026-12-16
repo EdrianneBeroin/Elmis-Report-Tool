@@ -18,8 +18,6 @@ const COLUMNS: Array<{ key: keyof UserStatusLine; label: string }> = [
     { key: "displayName", label: "Display Name" },
     { key: "employeeFullName", label: "Employee Name" },
     { key: "designation", label: "Designation" },
-    { key: "email", label: "Email" },
-    { key: "phoneNo", label: "Phone No" },
     { key: "userLevel", label: "User Level" },
     { key: "userRole", label: "Role" },
     { key: "activity", label: "Activity" },

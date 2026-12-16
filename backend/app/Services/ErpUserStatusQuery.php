@@ -160,12 +160,7 @@ SELECT A.[UserId]
     ,A.[Title]
     ,A.[FullName]
     ,A.[DisplayName]
-    ,A.[Email]
-    ,ISNULL(A.PhoneNo, '') AS [PhoneNo]
     ,ISNULL(B.[FullName], '') AS [Employee Full Name]
-    ,ISNULL(B.[Email], '') AS [EmpEmail]
-    ,ISNULL(B.[ContactNo], '') AS [EmpContactNo]
-    ,CASE WHEN B.Gender = 1 THEN 'Male' ELSE 'Female' END AS [Gender]
     ,B.[DateOfEmployment] AS [JoinedDate]
     ,B.[DesignationId]
     ,E.WarehouseId
@@ -243,8 +238,11 @@ INNER JOIN [METADATAWEB].[metadata].[Role] R WITH (NOLOCK)
     AND UR.RoleId = R.RoleId
 WHERE UR.TenantId = {{TENANT_ID}} AND UR.[UserId] IN (SELECT [UserId] FROM #Users);
 
-SELECT U.[UserId], U.[User Name], U.[Title], U.[FullName], U.[DisplayName], U.[Email], U.[PhoneNo],
-       U.[Employee Full Name], U.[EmpEmail], U.[EmpContactNo], U.[Gender], U.[JoinedDate],
+SELECT U.[UserId], U.[User Name], U.[Title], U.[FullName], U.[DisplayName],
+       U.[Employee Full Name], U.[JoinedDate],
+       ISNULL(DE.[ListValue], '') AS [Designation],
+       U.WarehouseId, U.[Warehouse Name], U.BussinessUnitId,
+       LA.[LastActiveDate],
        ISNULL(DE.[ListValue], '') AS [Designation],
        U.WarehouseId, U.[Warehouse Name], U.BussinessUnitId,
        LA.[LastActiveDate],

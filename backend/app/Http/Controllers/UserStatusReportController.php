@@ -111,12 +111,12 @@ class UserStatusReportController extends Controller
             'title' => $text($row['Title'] ?? null),
             'fullName' => $text($row['FullName'] ?? null),
             'displayName' => $text($row['DisplayName'] ?? null),
-            'email' => $text($row['Email'] ?? null),
-            'phoneNo' => $text($row['PhoneNo'] ?? null),
+            /*'email' => $text($row['email'] ?? null),
+            'phoneno' => $text($row['phoneno'] ?? null),*/
             'employeeFullName' => $text($row['Employee Full Name'] ?? null),
-            'employeeEmail' => $text($row['EmpEmail'] ?? null),
+            /*'employeeEmail' => $text($row['EmpEmail'] ?? null),
             'employeeContactNo' => $text($row['EmpContactNo'] ?? null),
-            'gender' => $text($row['Gender'] ?? null),
+            'gender' => $text($row['Gender'] ?? null),*/
             'joinedDate' => $date($row['JoinedDate'] ?? null),
             'designation' => $text($row['Designation'] ?? null),
             'warehouseName' => $text($row['Warehouse Name'] ?? null),

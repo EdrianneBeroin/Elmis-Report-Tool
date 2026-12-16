@@ -22,6 +22,7 @@ class ErpReportTemplateDirectory
         'commodity-issue-detail' => 6279,
         'stock-summary' => 6369,
         'expired-drug-list' => 6288,
+        'near-expiry-supplier' => 9038,
         
     ];
 

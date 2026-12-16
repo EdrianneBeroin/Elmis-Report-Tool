@@ -966,8 +966,8 @@ export default function Dashboard() {
         selectedReport.kind !== "dispose-detail" &&
         selectedReport.kind !== "batch-wise-statement" &&
         selectedReport.kind !== "in-transit" &&
-        selectedReport.kind !== "requisition-summary") &&
-        selectedReport.kind !== "expired-drug-list"
+        selectedReport.kind !== "requisition-summary" &&
+        selectedReport.kind !== "expired-drug-list")
     ) {
       return;
     }
@@ -1276,7 +1276,7 @@ export default function Dashboard() {
     remoteStockDetailTemplateId,
     remoteDispenseTemplateId,
     remoteReceiveTemplateId,
-    remoteNearExpiryTemplateId,
+    remoteExpiredDrugListTemplateId,
   ]);
 
   function generate(filters: ReportFilters) {

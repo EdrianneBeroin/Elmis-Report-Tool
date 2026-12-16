@@ -40,6 +40,7 @@ class ErpReportAccess
         'movement-per-sku' => 6369,
         'quarterly-stock-out' => 6314,
         'expired-drug-list' => 6288,
+        'near-expiry-supplier' => 9038,
     ];
 
     private const TEMPLATE_REPORTS = [
@@ -58,6 +59,7 @@ class ErpReportAccess
         'commodity-issue-detail' => 'commodity-issue-detail',
         'stock-summary' => 'stock-summary',
         'expired-drug-list' => 'expired-drug-list',
+        'near-expiry-supplier' => 'near-expiry-supplier',
     ];
 
     private const PRINT_REPORTS = ['ptr'];
