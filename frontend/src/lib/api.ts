@@ -1536,5 +1536,50 @@ export async function fetchExpiredDrugListReportData(
     };
 }
 
+export type NearExpirySupplierLine = {
+    warehouse: string | null; region: string | null; province: string | null; city: string | null; healthFacility: string | null;
+    healthFacilityType: string | null; productCode: string | null; productDesc: string | null; batchNo: string | null;
+    expiryDate: string | null; vvmStage: string | null; uom: string | null; productGroup: string | null;
+    programmeCode: string | null; programmeName: string | null;
+    bucket: number; stockBalance: number; unitCost: number; totalValue: number;
+    poNumber: string | null; manufacturerCode: string | null; manufacturerName: string | null;
+    supplierCode: string | null; supplierName: string | null;
+};
+
+export const NEAR_EXPIRY_BUCKETS = [1, 3, 6, 9, 12, 24, 36] as const;
+
+export type NearExpirySupplierTotals = { qty: number; value: number; buckets: Record<string, number> };
+
+export type NearExpirySupplierData = {
+    items: NearExpirySupplierLine[];
+    totals: NearExpirySupplierTotals | null;
+    extractedOn: string | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchNearExpirySupplierReportData(
+    templateId: number | null,
+    filters: ReportFilters | undefined,
+    page = 1,
+    perPage?: number
+): Promise<NearExpirySupplierData> {
+    const params = new URLSearchParams();
+    if (templateId && templateId > 0) params.set("template_id", String(templateId));
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    applyFilters(params, filters);
+
+    const response = await apiFetch(`/api/reports/near-expiry-supplier/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: (data.items ?? []) as NearExpirySupplierLine[],
+        totals: (data.totals ?? null) as NearExpirySupplierTotals | null,
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+    };
+}
+
 
 

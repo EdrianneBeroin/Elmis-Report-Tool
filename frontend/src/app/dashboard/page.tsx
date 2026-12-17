@@ -42,6 +42,7 @@ import { StockCardReport } from "./StockCardReport";
 import { MovementPerSkuReport } from "./MovementPerSkuReport";
 import { QuarterlyStockOutReport } from "./QuarterlyStockOutReport";
 import { ExpiredDrugListReport } from "./ExpiredDrugListReport";
+import { NearExpirySupplierReport } from "./NearExpirySupplierReport";
 
 
 type ReportBase = {
@@ -337,6 +338,17 @@ type ExpiredDrugListEntry = {
     submittedOn: string;
     reportKey: string;
 };
+type NearExpirySupplierEntry = {
+    kind: "near-expiry-supplier";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
 
 type ReceiveReportEntry = {
   kind: "pending-receive" | "receive-status" | "dispose-detail" | "batch-wise-statement" | "in-transit" | "requisition-summary";
@@ -387,13 +399,14 @@ type PoolReport =
     | StockCardEntry
     | MovementPerSkuEntry
     | QuarterlyStockOutEntry
-    | ExpiredDrugListEntry;
+    | ExpiredDrugListEntry
+    | NearExpirySupplierEntry;
 
 // report key for conditioned filter
 const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report", "batch-wise-statement", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary", "abc-inventory", "stock-card", "movement-per-sku", "quarterly-stock-out", "expired-drug-list"];
-const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "abc-inventory", "stock-card", "quarterly-stock-out", "expired-drug-list"];
-const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary", "abc-inventory", "stock-card", "movement-per-sku", "expired-drug-list"];
-const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "commodity-issue-detail", "outbound-summary", "stock-summary", "inbound-summary", "stock-card", "movement-per-sku", "quarterly-stock-out"];
+const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "abc-inventory", "stock-card", "quarterly-stock-out", "expired-drug-list", "near-expiry-supplier"];
+const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary", "abc-inventory", "stock-card", "movement-per-sku", "expired-drug-list", "near-expiry-supplier"];
+const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "commodity-issue-detail", "outbound-summary", "stock-summary", "inbound-summary", "stock-card", "movement-per-sku", "quarterly-stock-out", "near-expiry-supplier"];
 const forFiscalYear_list = ["dispense"];
 // covers a whole fiscal year, so only the fiscal year picker is shown
 const forFiscalYearOnly_list = ["batch-wise-statement"];
@@ -761,6 +774,17 @@ const REPORTS: PoolReport[] = [
         submittedOn: "2026-12-09",
         reportKey: "expired-drug-list",
     },
+    {
+        kind: "near-expiry-supplier",
+        id: "RPT-NES-001",
+        title: "Near Expiry Report With Supplier Report",
+        type: "Near Expiry Report With Supplier",
+        facility: "DOH Central Warehouse",
+        period: "Next 36 months",
+        submittedBy: "System",
+        submittedOn: "2026-12-09",
+        reportKey: "near-expiry-supplier",
+    },
 ];
 
 
@@ -852,6 +876,12 @@ export default function Dashboard() {
   const [expiredDrugListPage, setExpiredDrugListPage] = useState(1);
   const [expiredDrugListTemplateName, setExpiredDrugListTemplateName] = useState<string>("--None--");
   const [remoteExpiredDrugListTemplates, setRemoteExpiredDrugListTemplates] = useState<ReportTemplate[]>([
+      { id: -1, name: "--None--", filters: {} },
+  ]);
+  const [nearExpirySupplierRun, setNearExpirySupplierRun] = useState<RunScope | null>(null);
+  const [nearExpirySupplierPage, setNearExpirySupplierPage] = useState(1);
+  const [nearExpirySupplierTemplateName, setNearExpirySupplierTemplateName] = useState<string>("--None--");
+  const [remoteNearExpirySupplierTemplates, setRemoteNearExpirySupplierTemplates] = useState<ReportTemplate[]>([
       { id: -1, name: "--None--", filters: {} },
   ]);
 
@@ -967,7 +997,8 @@ export default function Dashboard() {
         selectedReport.kind !== "batch-wise-statement" &&
         selectedReport.kind !== "in-transit" &&
         selectedReport.kind !== "requisition-summary" &&
-        selectedReport.kind !== "expired-drug-list")
+        selectedReport.kind !== "expired-drug-list" &&
+        selectedReport.kind !== "near-expiry-supplier")
     ) {
       return;
     }
@@ -999,6 +1030,9 @@ export default function Dashboard() {
       } else if (selectedReport.kind === "expired-drug-list") {
           setRemoteExpiredDrugListTemplates((prev) => [...prev, saved]);
           setExpiredDrugListTemplateName(saved.name);
+      } else if (selectedReport.kind === "near-expiry-supplier") {
+          setRemoteNearExpirySupplierTemplates((prev) => [...prev, saved]);
+          setNearExpirySupplierTemplateName(saved.name);
       } else {
         setRemoteNearExpiryTemplates((prev) => [...prev, saved]);
         setNearExpiryTemplateName(saved.name);
@@ -1059,6 +1093,9 @@ export default function Dashboard() {
     setExpiredDrugListRun(null);
     setExpiredDrugListPage(1);
     setExpiredDrugListTemplateName("--None--");
+    setNearExpirySupplierRun(null);
+    setNearExpirySupplierPage(1);
+    setNearExpirySupplierTemplateName("--None--");
     setLinkMessage(null);
   }
 
@@ -1148,6 +1185,17 @@ export default function Dashboard() {
        };
    }, [selectedReport]);
 
+   useEffect(() => {
+       if (selectedReport?.kind !== "near-expiry-supplier") return;
+       let cancelled = false;
+       fetchReportTemplates(selectedReport.reportKey).then((templates) => {
+           if (!cancelled) setRemoteNearExpirySupplierTemplates(templates);
+       });
+       return () => {
+           cancelled = true;
+       };
+   }, [selectedReport]);
+
   //useEffect(() => {
   //  if (!isReceiveKind(selectedReport?.kind)) return;
   //  let cancelled = false;
@@ -1158,6 +1206,7 @@ export default function Dashboard() {
   //    cancelled = true;
   //  };
   //}, [selectedReport]);
+
   useEffect(() => {
       if (
           !selectedReport ||
@@ -1208,6 +1257,11 @@ export default function Dashboard() {
       [remoteExpiredDrugListTemplates, expiredDrugListTemplateName]
   );
 
+  const remoteNearExpirySupplierTemplateId = useMemo(
+      () => remoteNearExpirySupplierTemplates.find((t) => t.name === nearExpirySupplierTemplateName)?.id ?? null,
+      [remoteNearExpirySupplierTemplates, nearExpirySupplierTemplateName]
+  );
+
   const activeTemplateId = useMemo(() => {
     switch (selectedReport?.kind) {
       case "a10":
@@ -1254,6 +1308,8 @@ export default function Dashboard() {
             return null;
       case "expired-drug-list":
             return remoteExpiredDrugListTemplateId;
+      case "near-expiry-supplier":
+            return remoteNearExpirySupplierTemplateId;
       case "stock-detail":
         return remoteStockDetailTemplateId;
       case "dispense":
@@ -1277,6 +1333,7 @@ export default function Dashboard() {
     remoteDispenseTemplateId,
     remoteReceiveTemplateId,
     remoteExpiredDrugListTemplateId,
+    remoteNearExpirySupplierTemplateId,
   ]);
 
   function generate(filters: ReportFilters) {
@@ -1460,6 +1517,14 @@ export default function Dashboard() {
         setExpiredDrugListRun({
             templateId: remoteExpiredDrugListTemplateId,
             filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "near-expiry-supplier") {
+        setNearExpirySupplierPage(1);
+        setNearExpirySupplierRun({
+            templateId: remoteNearExpirySupplierTemplateId,
+            filters: reportFilters,
             dateFrom: null,
             dateTo: null,
         });
@@ -1778,6 +1843,24 @@ export default function Dashboard() {
                       ))}
                     </select>
                   )}
+                  {selectedReport.kind === "near-expiry-supplier" && (
+                    <select
+                      value={nearExpirySupplierTemplateName}
+                      onChange={(e) => setNearExpirySupplierTemplateName(e.target.value)}
+                      className="rounded-lg border px-2.5 py-1.5 text-xs max-w-[280px]"
+                      style={{
+                        borderColor: "var(--border-hairline)",
+                        backgroundColor: "var(--surface-page)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      {remoteNearExpirySupplierTemplates.map((t) => (
+                        <option key={t.id} value={t.name}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   {selectedReport.kind === "stock-status" && (
                     <>
                       <select
@@ -1846,7 +1929,8 @@ export default function Dashboard() {
                     selectedReport.kind === "near-expiry" ||
                                           selectedReport.kind === "stock-detail" ||
                                           selectedReport.kind === "dispense" || isReceiveKind(selectedReport.kind) || selectedReport.kind === "warehouse-detail-report" || selectedReport.kind === "user-status-report" || selectedReport.kind === "org-hierarchy-report" || selectedReport.kind === "funding-source-info" || selectedReport.kind === "programme-info-report" || selectedReport.kind === "manufacturer-report" || selectedReport.kind === "purchase-return-report" || selectedReport.kind === "vendor-info-report" || selectedReport.kind === "commodity-issue-detail" || selectedReport.kind === "commodity-receive-summary" || selectedReport.kind === "commodity-issue-summary" || selectedReport.kind === "stock-summary" || selectedReport.kind === "outbound-summary" || selectedReport.kind === "inbound-summary" || selectedReport.kind === "abc-inventory" || selectedReport.kind === "stock-card" || selectedReport.kind === "movement-per-sku" || selectedReport.kind === "quarterly-stock-out" ||
-                                          selectedReport.kind === "expired-drug-list"
+                                          selectedReport.kind === "expired-drug-list" ||
+                                          selectedReport.kind === "near-expiry-supplier"
                   ) && (
                     <button
                       onClick={() => generate(reportFilters)}
@@ -2081,6 +2165,12 @@ export default function Dashboard() {
                        run={expiredDrugListRun}
                        page={expiredDrugListPage}
                        onPageChange={setExpiredDrugListPage}
+                    />
+              ) : selectedReport.kind === "near-expiry-supplier" ? (
+                     <NearExpirySupplierReport
+                       run={nearExpirySupplierRun}
+                       page={nearExpirySupplierPage}
+                       onPageChange={setNearExpirySupplierPage}
                     />
               ) : (
 

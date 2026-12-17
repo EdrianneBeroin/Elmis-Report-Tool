@@ -32,6 +32,7 @@ use App\Http\Controllers\StockCardReportController;
 use App\Http\Controllers\MovementPerSkuReportController;
 use App\Http\Controllers\QuarterlyStockOutReportController;
 use App\Http\Controllers\ExpiredDrugListReportController;
+use App\Http\Controllers\NearExpirySupplierReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -80,4 +81,5 @@ Route::middleware(['auth:sanctum', 'erp.active'])->group(function () {
     Route::get('/reports/movement-per-sku/data', [MovementPerSkuReportController::class, 'show'])->middleware('report.access:movement-per-sku');
     Route::get('/reports/quarterly-stock-out/data', [QuarterlyStockOutReportController::class, 'show'])->middleware('report.access:quarterly-stock-out');
     Route::get('/reports/expired-drug-list/data', [ExpiredDrugListReportController::class, 'show'])->middleware('report.access:expired-drug-list');
+    Route::get('/reports/near-expiry-supplier/data', [NearExpirySupplierReportController::class, 'show'])->middleware('report.access:near-expiry-supplier');
 });
