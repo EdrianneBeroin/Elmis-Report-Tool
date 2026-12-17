@@ -6,6 +6,7 @@ use App\Services\ErpMovementPerSkuQuery;
 use App\Services\ErpReportTemplateDirectory;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use App\Services\ErpReportAccess;
 use Throwable;
 
 class MovementPerSkuReportController extends Controller
@@ -65,6 +66,8 @@ class MovementPerSkuReportController extends Controller
 
         $useDefaultOffice = $warehouseIds === null && $provinceIds === null && $districtIds === null
             && $llgIds === null && $sdpIds === null;
+
+        $warehouseIds = ErpReportAccess::limitWarehouses($user, $warehouseIds);
 
         $page = (int) ($validated['page'] ?? 1);
         $perPage = (int) ($validated['per_page'] ?? self::DEFAULT_PER_PAGE);

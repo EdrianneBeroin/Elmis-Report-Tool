@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\ErpPurchaseReturnQuery;
 use Illuminate\Http\Request;
+use App\Services\ErpReportAccess;
 use Throwable;
 
 class PurchaseReturnReportController extends Controller
@@ -57,6 +58,8 @@ class PurchaseReturnReportController extends Controller
      
         $useDefaultOffice = $warehouseIds === null && $provinceIds === null && $districtIds === null
             && $llgIds === null && $sdpIds === null;
+
+        $warehouseIds = ErpReportAccess::limitWarehouses($user, $warehouseIds);
 
         $page = (int) ($validated['page'] ?? 1);
         $perPage = (int) ($validated['per_page'] ?? self::DEFAULT_PER_PAGE);

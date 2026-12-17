@@ -6,6 +6,7 @@ use App\Services\ErpCommodityIssueQuery;
 use App\Services\ErpReportTemplateDirectory;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use App\Services\ErpReportAccess;
 use Throwable;
 
 class CommodityIssueReportController extends Controller
@@ -73,6 +74,8 @@ class CommodityIssueReportController extends Controller
         // 3. No office or warehouse picked: default to the user's default office.
         $useDefaultOffice = $warehouseIds === null && $provinceIds === null && $districtIds === null
             && $llgIds === null && $sdpIds === null;
+
+        $warehouseIds = ErpReportAccess::limitWarehouses($user, $warehouseIds);
 
         $page = (int) ($validated['page'] ?? 1);
         $perPage = (int) ($validated['per_page'] ?? self::DEFAULT_PER_PAGE);

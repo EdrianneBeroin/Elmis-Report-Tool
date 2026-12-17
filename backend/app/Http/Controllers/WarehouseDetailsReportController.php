@@ -7,6 +7,7 @@ use App\Services\ErpReportTemplateResolver;
 use App\Services\ErpWarehouseDetailsQuery;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use App\Services\ErpReportAccess;
 use Throwable;
 
 class WarehouseDetailsReportController extends Controller
@@ -87,6 +88,8 @@ class WarehouseDetailsReportController extends Controller
             && $llgIds === null && $sdpIds === null && $sqlWhere === null) {
             $defaultForUserId = $userId;
         }
+
+        $warehouseIds = ErpReportAccess::limitWarehouses($user, $warehouseIds);
 
         $page = (int) ($validated['page'] ?? 1);
         $perPage = (int) ($validated['per_page'] ?? self::DEFAULT_PER_PAGE);
