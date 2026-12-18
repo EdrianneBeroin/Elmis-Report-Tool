@@ -152,6 +152,30 @@ class ErpReportFilterOptions
         ], $rows);
     }
 
+    // Stock adjustment reasons, plus "Physical Inventory" (reason 0), as the old proc lists them.
+    public static function adjustmentReasons(int $tenantId): array
+    {
+        $rows = DB::connection('sqlsrv_report')->select(
+            "SELECT R.ReasonId, R.TypeId, LTRIM(RTRIM(R.AdjustmentReason)) AS AdjustmentReason
+             FROM [inventory].[StockAdjustmentReasonHeader] R WITH(NOLOCK)
+             WHERE R.TenantId = ?
+             ORDER BY LTRIM(RTRIM(R.AdjustmentReason))",
+            [$tenantId],
+        );
+
+        $types = [1 => 'Plus', 2 => 'Minus', 3 => 'VVM', 4 => 'Minus', 5 => 'Programme Change'];
+        $list = [['id' => '0', 'name' => 'Physical Inventory', 'type' => '']];
+        foreach ($rows as $r) {
+            $list[] = [
+                'id' => (string) $r->ReasonId,
+                'name' => (string) $r->AdjustmentReason,
+                'type' => $types[(int) $r->TypeId] ?? '',
+            ];
+        }
+
+        return $list;
+    }
+
     private static function escapeLike(string $value): string
     {
         return str_replace(['[', '%', '_'], ['[[]', '[%]', '[_]'], $value);

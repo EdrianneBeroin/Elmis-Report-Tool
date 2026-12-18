@@ -15,7 +15,7 @@ export type ReportListItem = {
 const REPORT_GROUPS: Array<{ name: string; kinds: string[] }> = [
   {
     name: "Stock & Inventory",
-    kinds: ["a10", "stock-status", "near-expiry", "stock-detail", "batch-wise-statement"],
+    kinds: ["a10", "stock-status", "near-expiry", "stock-detail", "batch-wise-statement", "stock-adjustment-detail"],
   },
   {
     name: "Receiving",

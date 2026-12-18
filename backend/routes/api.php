@@ -34,6 +34,7 @@ use App\Http\Controllers\QuarterlyStockOutReportController;
 use App\Http\Controllers\ExpiredDrugListReportController;
 use App\Http\Controllers\NearExpirySupplierReportController;
 use App\Http\Controllers\AllocationListDetailReportController;
+use App\Http\Controllers\StockAdjustmentDetailReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -64,6 +65,8 @@ Route::middleware(['auth:sanctum', 'erp.active'])->group(function () {
 
     Route::get('/reports/warehouse-details/data', [WarehouseDetailsReportController::class, 'show'])->middleware('report.access:warehouse-detail-report');
     Route::get('/reports/filters/locations', [ReportFilterOptionsController::class, 'locations'])->middleware('report.access:any');
+    Route::get('/reports/filters/adjustment-reasons', [ReportFilterOptionsController::class, 'adjustmentReasons'])->middleware('report.access:any');
+
     Route::get('/reports/user-status/data', [UserStatusReportController::class, 'show'])->middleware('report.access:user-status-report');
     Route::get('/reports/org-hierarchy/data', [OrgHierarchyReportController::class, 'show'])->middleware('report.access:org-hierarchy-report');
     Route::get('/reports/funding-source/data', [FundingSourceReportController::class, 'show'])->middleware('report.access:funding-source-info');
@@ -84,4 +87,5 @@ Route::middleware(['auth:sanctum', 'erp.active'])->group(function () {
     Route::get('/reports/expired-drug-list/data', [ExpiredDrugListReportController::class, 'show'])->middleware('report.access:expired-drug-list');
     Route::get('/reports/near-expiry-supplier/data', [NearExpirySupplierReportController::class, 'show'])->middleware('report.access:near-expiry-supplier');
     Route::get('/reports/allocation-list-detail/data', [AllocationListDetailReportController::class, 'show'])->middleware('report.access:allocation-list-detail');
+    Route::get('/reports/stock-adjustment-detail/data', [StockAdjustmentDetailReportController::class, 'show'])->middleware('report.access:stock-adjustment-detail');
 });

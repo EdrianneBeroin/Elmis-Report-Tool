@@ -61,6 +61,13 @@ class ReportFilterOptionsController extends Controller
         ]);
     }
 
+    public function adjustmentReasons(Request $request)
+    {
+        return $this->guard(fn () => [
+            'reasons' => ErpReportFilterOptions::adjustmentReasons((int) config('erp.tenant_id')),
+        ]);
+    }
+
     public function locations(Request $request)
     {
         $validated = $request->validate([

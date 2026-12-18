@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  fetchAdjustmentReasonOptions,
   fetchLocationOptions,
   type LocationLevel,
   fetchFiscalYears,
@@ -23,6 +24,7 @@ export function ReportFilterPanel({
   showFiscalYear = false,
     showProduct = true,
     showLocations = false,
+    showReason = false,
   filters,
   onChange,
 }: {
@@ -31,6 +33,7 @@ export function ReportFilterPanel({
   showFiscalYear?: boolean;
         showProduct?: boolean;
         showLocations?: boolean;
+        showReason?: boolean;
   filters: ReportFilters;
   onChange: (next: ReportFilters) => void;
 }) {
@@ -231,6 +234,18 @@ export function ReportFilterPanel({
             }}
           />
         )}
+         {showReason && (
+              <LookupMultiSelect
+                  label="Adjustment Reason"
+                  placeholder="Search reasons…"
+                  selected={filters.adjustmentReasonIds ?? []}
+                  onSelectedChange={(ids) => onChange({ ...filters, adjustmentReasonIds: ids })}
+                  search={async (q) => {
+                      const rows = await fetchAdjustmentReasonOptions(q);
+                      return rows.map((r) => ({ key: r.id, label: r.name, hint: r.type }));
+                  }}
+              />
+          )}
           {!showLocations && (
               <LookupMultiSelect
                   label="Region / Province"

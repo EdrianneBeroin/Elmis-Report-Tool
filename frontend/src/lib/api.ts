@@ -252,6 +252,7 @@ export type ReportFilters = {
   fromDate?: string | null;
   toDate?: string | null;
   receivingWarehouseIds?: string[];
+  adjustmentReasonIds?: string[];
 };
 
 export type PeriodOption = {
@@ -279,6 +280,7 @@ function applyFilters(params: URLSearchParams, filters?: ReportFilters): void {
     for (const id of filters.districtIds ?? []) params.append("district_ids[]", String(id));
     for (const id of filters.llgIds ?? []) params.append("llg_ids[]", String(id));
     for (const id of filters.sdpIds ?? []) params.append("sdp_ids[]", String(id));
+    for (const id of filters.adjustmentReasonIds ?? []) params.append("adjustment_reason_ids[]", id);
 
   if (filters.fromDate) params.set("from_date", filters.fromDate);
   if (filters.toDate) params.set("to_date", filters.toDate);
@@ -1622,6 +1624,68 @@ export async function fetchAllocationListDetailReportData(
         period: data.period ? { fromDate: data.period.from_date, toDate: data.period.to_date } : null,
         pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
     };
+}
+export type StockAdjustmentDetailLine = {
+    adjustmentNo: string | null; adjustmentDate: string | null; postedDate: string | null;
+    warehouseCode: string | null; warehouse: string | null;
+    region: string | null; province: string | null; city: string | null; office: string | null; healthFacilityType: string | null;
+    productCode: string | null; productDesc: string | null; productGroup: string | null; uom: string | null;
+    batchNo: string | null; expiryDate: string | null; vvmStage: string | null;
+    adjustmentType: string | null; adjustmentReason: string | null;
+    lineQty: number; batchQty: number; unitPrice: number | null;
+    manufacturer: string | null; programmeCode: string | null; programmeName: string | null;
+    sourceDocumentNo: string | null; stockBookPageNo: string | null; remark: string | null;
+};
+
+export type StockAdjustmentDetailTotals = { plus: number; minus: number; adjustments: number };
+
+export type StockAdjustmentDetailData = {
+    items: StockAdjustmentDetailLine[];
+    totals: StockAdjustmentDetailTotals;
+    extractedOn: string | null;
+    period: { fromDate: string; toDate: string } | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchStockAdjustmentDetailReportData(
+    filters?: ReportFilters,
+    page = 1,
+    perPage?: number
+): Promise<StockAdjustmentDetailData> {
+    const params = new URLSearchParams();
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    applyFilters(params, filters);
+
+    const response = await apiFetch(`/api/reports/stock-adjustment-detail/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: data.items as StockAdjustmentDetailLine[],
+        totals: (data.totals ?? { plus: 0, minus: 0, adjustments: 0 }) as StockAdjustmentDetailTotals,
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        period: data.period ? { fromDate: data.period.from_date, toDate: data.period.to_date } : null,
+        pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+    };
+}
+
+export type AdjustmentReasonOption = { id: string; name: string; type: string };
+
+let adjustmentReasonCache: AdjustmentReasonOption[] | null = null;
+
+export async function fetchAdjustmentReasonOptions(search: string): Promise<AdjustmentReasonOption[]> {
+    if (!adjustmentReasonCache) {
+        try {
+            const response = await apiFetch(`/api/reports/filters/adjustment-reasons`);
+            const data = await response.json();
+            adjustmentReasonCache = data.reasons as AdjustmentReasonOption[];
+        } catch {
+            return [];
+        }
+    }
+    const q = search.trim().toLowerCase();
+    return q ? adjustmentReasonCache.filter((r) => r.name.toLowerCase().includes(q)) : adjustmentReasonCache;
 }
 
 
