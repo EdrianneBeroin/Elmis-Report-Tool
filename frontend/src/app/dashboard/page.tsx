@@ -45,6 +45,7 @@ import { ExpiredDrugListReport } from "./ExpiredDrugListReport";
 import { NearExpirySupplierReport } from "./NearExpirySupplierReport";
 import { AllocationListDetailReport } from "./AllocationListDetailReport";
 import { StockAdjustmentDetailReport } from "./StockAdjustmentDetailReport";
+import { StockAvailabilityConsumptionReport } from "./StockAvailabilityConsumptionReport";
 
 
 type ReportBase = {
@@ -373,6 +374,17 @@ type StockAdjustmentDetailEntry = {
     submittedOn: string;
     reportKey: string;
 };
+type StockAvailabilityConsumptionEntry = {
+    kind: "stock-availability-consumption";
+    id: string;
+    title: string;
+    type: string;
+    facility: string;
+    period: string;
+    submittedBy: string;
+    submittedOn: string;
+    reportKey: string;
+};
 
 type ReceiveReportEntry = {
   kind: "pending-receive" | "receive-status" | "dispose-detail" | "batch-wise-statement" | "in-transit" | "requisition-summary";
@@ -426,12 +438,13 @@ type PoolReport =
     | ExpiredDrugListEntry
     | NearExpirySupplierEntry
     | AllocationListDetailEntry
-    | StockAdjustmentDetailEntry;
+    | StockAdjustmentDetailEntry
+    | StockAvailabilityConsumptionEntry;
 
 // report key for conditioned filter
-const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report", "batch-wise-statement", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary", "abc-inventory", "stock-card", "movement-per-sku", "quarterly-stock-out", "expired-drug-list", "allocation-list-detail", "stock-adjustment-detail"];
+const forPeriod_list = ["stock-status", "warehouse-detail-report", "user-status-report", "org-hierarchy-report", "purchase-return-report", "batch-wise-statement", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary", "abc-inventory", "stock-card", "movement-per-sku", "quarterly-stock-out", "expired-drug-list", "allocation-list-detail", "stock-adjustment-detail", "stock-availability-consumption"];
 const forProduct_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "abc-inventory", "stock-card", "quarterly-stock-out", "expired-drug-list", "near-expiry-supplier", "allocation-list-detail"];
-const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary", "abc-inventory", "stock-card", "movement-per-sku", "expired-drug-list", "allocation-list-detail", "stock-adjustment-detail"];
+const forLocation_list = ["user-status-report", "warehouse-detail-report", "org-hierarchy-report", "purchase-return-report", "commodity-issue-detail", "commodity-receive-summary", "commodity-issue-summary", "stock-summary", "outbound-summary", "inbound-summary", "abc-inventory", "stock-card", "movement-per-sku", "expired-drug-list", "allocation-list-detail", "stock-adjustment-detail", "stock-availability-consumption"];
 const forDateRange_list = ["stock-detail", "dispense", "purchase-return-report", "commodity-receive-summary", "commodity-issue-summary", "commodity-issue-detail", "outbound-summary", "stock-summary", "inbound-summary", "stock-card", "movement-per-sku", "quarterly-stock-out", "allocation-list-detail", "stock-adjustment-detail"];
 const forFiscalYear_list = ["dispense"];
 // covers a whole fiscal year, so only the fiscal year picker is shown
@@ -833,6 +846,17 @@ const REPORTS: PoolReport[] = [
         submittedOn: "2026-12-18",
         reportKey: "stock-adjustment-detail",
     },
+    {
+        kind: "stock-availability-consumption",
+        id: "RPT-SAC-001",
+        title: "Stock Availability and Consumption Report",
+        type: "Stock Availability and Consumption",
+        facility: "DOH Central Warehouse",
+        period: "Quarter",
+        submittedBy: "System",
+        submittedOn: "2026-12-18",
+        reportKey: "stock-availability-consumption",
+    },
 ];
 
 
@@ -924,6 +948,8 @@ export default function Dashboard() {
   const [allocationListDetailPage, setAllocationListDetailPage] = useState(1);
   const [stockAdjustmentDetailRun, setStockAdjustmentDetailRun] = useState<RunScope | null>(null);
   const [stockAdjustmentDetailPage, setStockAdjustmentDetailPage] = useState(1);
+  const [stockAvailabilityRun, setStockAvailabilityRun] = useState<RunScope | null>(null);
+  const [stockAvailabilityPage, setStockAvailabilityPage] = useState(1);
   const [expiredDrugListRun, setExpiredDrugListRun] = useState<RunScope | null>(null);
   const [expiredDrugListPage, setExpiredDrugListPage] = useState(1);
   const [expiredDrugListTemplateName, setExpiredDrugListTemplateName] = useState<string>("--None--");
@@ -1148,6 +1174,8 @@ export default function Dashboard() {
     setAllocationListDetailPage(1);
     setStockAdjustmentDetailRun(null);
     setStockAdjustmentDetailPage(1);
+    setStockAvailabilityRun(null);
+    setStockAvailabilityPage(1);
     setExpiredDrugListTemplateName("--None--");
     setNearExpirySupplierRun(null);
     setNearExpirySupplierPage(1);
@@ -1365,6 +1393,8 @@ export default function Dashboard() {
       case "allocation-list-detail":
             return null;
       case "stock-adjustment-detail":
+            return null;
+      case "stock-availability-consumption":
             return null;
       case "expired-drug-list":
             return remoteExpiredDrugListTemplateId;
@@ -1599,6 +1629,14 @@ export default function Dashboard() {
     } else if (selectedReport.kind === "stock-adjustment-detail") {
         setStockAdjustmentDetailPage(1);
         setStockAdjustmentDetailRun({
+            templateId: null,
+            filters,
+            dateFrom: null,
+            dateTo: null,
+        });
+    } else if (selectedReport.kind === "stock-availability-consumption") {
+        setStockAvailabilityPage(1);
+        setStockAvailabilityRun({
             templateId: null,
             filters,
             dateFrom: null,
@@ -2008,7 +2046,8 @@ export default function Dashboard() {
                                           selectedReport.kind === "expired-drug-list" ||
                                           selectedReport.kind === "near-expiry-supplier" ||
                                           selectedReport.kind === "allocation-list-detail" ||
-                                          selectedReport.kind === "stock-adjustment-detail"
+                                          selectedReport.kind === "stock-adjustment-detail" ||
+                                          selectedReport.kind === "stock-availability-consumption"
                   ) && (
                     <button
                       onClick={() => generate(reportFilters)}
@@ -2263,6 +2302,12 @@ export default function Dashboard() {
                       page={stockAdjustmentDetailPage}
                       onPageChange={setStockAdjustmentDetailPage}
                    />
+              ) : selectedReport.kind === "stock-availability-consumption" ? (
+                     <StockAvailabilityConsumptionReport
+                       run={stockAvailabilityRun}
+                       page={stockAvailabilityPage}
+                       onPageChange={setStockAvailabilityPage}
+                    />
               ) : (
 
                 <PropertyTransferReport />

@@ -35,6 +35,7 @@ use App\Http\Controllers\ExpiredDrugListReportController;
 use App\Http\Controllers\NearExpirySupplierReportController;
 use App\Http\Controllers\AllocationListDetailReportController;
 use App\Http\Controllers\StockAdjustmentDetailReportController;
+use App\Http\Controllers\StockAvailabilityConsumptionReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -88,4 +89,6 @@ Route::middleware(['auth:sanctum', 'erp.active'])->group(function () {
     Route::get('/reports/near-expiry-supplier/data', [NearExpirySupplierReportController::class, 'show'])->middleware('report.access:near-expiry-supplier');
     Route::get('/reports/allocation-list-detail/data', [AllocationListDetailReportController::class, 'show'])->middleware('report.access:allocation-list-detail');
     Route::get('/reports/stock-adjustment-detail/data', [StockAdjustmentDetailReportController::class, 'show'])->middleware('report.access:stock-adjustment-detail');
+    Route::get('/reports/stock-availability-consumption/data', [StockAvailabilityConsumptionReportController::class, 'show'])->middleware('report.access:stock-availability-consumption');
+    Route::get('/reports/stock-availability-consumption/fiscal-years', [StockAvailabilityConsumptionReportController::class, 'fiscalYears'])->middleware('report.access:stock-availability-consumption');
 });

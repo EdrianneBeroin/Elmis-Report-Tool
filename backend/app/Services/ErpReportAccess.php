@@ -43,6 +43,7 @@ class ErpReportAccess
         'near-expiry-supplier' => 9038,
         'allocation-list-detail' => 6360,
         'stock-adjustment-detail' => 6296,
+        'stock-availability-consumption' => 6294,
     ];
 
     private const TEMPLATE_REPORTS = [

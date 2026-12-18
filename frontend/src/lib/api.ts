@@ -1687,6 +1687,73 @@ export async function fetchAdjustmentReasonOptions(search: string): Promise<Adju
     const q = search.trim().toLowerCase();
     return q ? adjustmentReasonCache.filter((r) => r.name.toLowerCase().includes(q)) : adjustmentReasonCache;
 }
+export type StockAvailabilityLine = {
+    fiscalYear: string | null; quarter: number;
+    region: string | null; province: string | null; city: string | null; office: string | null;
+    warehouseCode: string | null; warehouse: string | null; healthFacilityType: string | null;
+    accessMode: string | null; reported: boolean; dataEntryNo: string | null;
+    productCode: string | null; productDesc: string | null; uom: string | null; productGroup: string | null;
+    openingBalance: number; receivedQty: number; issuedQty: number; requestedQty: number; disposedQty: number;
+    stockBalance: number; consumption: number; amc: number; stockOnHand: number; mos: number | null;
+    qcPendingQty: number; qcPassedQty: number; qcFailedQty: number; reservedQty: number; availableQty: number;
+};
+
+export type StockAvailabilityData = {
+    items: StockAvailabilityLine[];
+    periodId: number | null;
+    quarter: number;
+    fiscalYear: string | null;
+    extractedOn: string | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchStockAvailabilityReportData(
+    filters: ReportFilters | undefined,
+    periodId: number | null,
+    quarter: number,
+    page = 1,
+    perPage?: number
+): Promise<StockAvailabilityData> {
+    const params = new URLSearchParams();
+    params.set("quarter", String(quarter));
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    applyFilters(params, filters);
+    params.delete("period_id");
+    params.delete("month_id");
+    params.delete("from_date");
+    params.delete("to_date");
+    if (periodId) params.set("period_id", String(periodId));
+
+    const response = await apiFetch(`/api/reports/stock-availability-consumption/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: data.items as StockAvailabilityLine[],
+        periodId: (data.period_id ?? null) as number | null,
+        quarter: Number(data.quarter ?? quarter),
+        fiscalYear: (data.fiscal_year ?? null) as string | null,
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+    };
+}
+
+export async function fetchStockAvailabilityFiscalYears(): Promise<FiscalYearOption[]> {
+    try {
+        const response = await apiFetch("/api/reports/stock-availability-consumption/fiscal-years");
+        const data = await response.json();
+        return (data.fiscal_years as Array<Record<string, unknown>>).map((y) => ({
+            periodId: y.period_id as number,
+            label: y.label as string,
+            fromDate: y.from_date as string,
+            toDate: y.to_date as string,
+            isCurrent: Boolean(y.is_current),
+        }));
+    } catch {
+        return [];
+    }
+}
 
 
 
