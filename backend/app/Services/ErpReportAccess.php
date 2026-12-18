@@ -41,6 +41,7 @@ class ErpReportAccess
         'quarterly-stock-out' => 6314,
         'expired-drug-list' => 6288,
         'near-expiry-supplier' => 9038,
+        'allocation-list-detail' => 6360,
     ];
 
     private const TEMPLATE_REPORTS = [

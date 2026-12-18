@@ -1580,6 +1580,49 @@ export async function fetchNearExpirySupplierReportData(
         pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
     };
 }
+export type AllocationListDetailLine = {
+    allocationNo: string | null; allocationDate: string | null; postedDate: string | null; status: string | null;
+    priority: string | null; region: string | null; province: string | null; city: string | null; office: string | null;
+    issuingWarehouseCode: string | null; issuingWarehouse: string | null;
+    receivingWarehouseCode: string | null; receivingWarehouse: string | null; healthFacilityType: string | null;
+    productCode: string | null; productDesc: string | null; uom: string | null;
+    programmeCode: string | null; programmeName: string | null;
+    allocatedQty: number; issueNo: string | null; issuedQty: number | null; receiptNo: string | null; receivedQty: number | null;
+    movementStatus: string | null; remark: string | null;
+};
+
+export type AllocationListDetailTotals = { allocated: number; issued: number; received: number };
+
+export type AllocationListDetailData = {
+    items: AllocationListDetailLine[];
+    totals: AllocationListDetailTotals;
+    extractedOn: string | null;
+    period: { fromDate: string; toDate: string } | null;
+    pagination: ReportPagination | null;
+};
+
+export async function fetchAllocationListDetailReportData(
+    filters?: ReportFilters,
+    page = 1,
+    perPage?: number
+): Promise<AllocationListDetailData> {
+    const params = new URLSearchParams();
+    params.set("page", String(page));
+    if (perPage) params.set("per_page", String(perPage));
+    applyFilters(params, filters);
+
+    const response = await apiFetch(`/api/reports/allocation-list-detail/data?${params.toString()}`, {}, REPORT_TIMEOUT_MS);
+    const data = await response.json();
+    const p = data.pagination;
+
+    return {
+        items: data.items as AllocationListDetailLine[],
+        totals: (data.totals ?? { allocated: 0, issued: 0, received: 0 }) as AllocationListDetailTotals,
+        extractedOn: (data.extracted_on ?? null) as string | null,
+        period: data.period ? { fromDate: data.period.from_date, toDate: data.period.to_date } : null,
+        pagination: p ? { page: p.page, perPage: p.per_page, total: p.total, totalPages: p.total_pages } : null,
+    };
+}
 
 
 

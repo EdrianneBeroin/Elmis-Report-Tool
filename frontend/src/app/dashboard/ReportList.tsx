@@ -23,7 +23,7 @@ const REPORT_GROUPS: Array<{ name: string; kinds: string[] }> = [
   },
   {
     name: "Issuing & Transfers",
-    kinds: ["dispense", "requisition-summary", "ptr"],
+      kinds: ["dispense", "requisition-summary", "ptr", "allocation-list-detail"],
   },
   {
     name: "Returns & Disposal",
